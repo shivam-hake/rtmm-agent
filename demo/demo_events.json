@@ -1,0 +1,1505 @@
+{
+ "marks": [
+  {
+   "kind": "what",
+   "q": "What do you see right now?",
+   "start": 3120,
+   "end": 4206,
+   "gen": 1,
+   "first_audio": 4600,
+   "ttfab_ms": 393.9
+  },
+  {
+   "kind": "count",
+   "q": "How many shapes do you see?",
+   "start": 8820,
+   "end": 10218,
+   "gen": 2,
+   "first_audio": 10509,
+   "ttfab_ms": 291.2
+  },
+  {
+   "kind": "change_mid",
+   "q": "What do you see right now?",
+   "start": 15080,
+   "end": 16166,
+   "gen": 3,
+   "first_audio": 16449,
+   "ttfab_ms": 283.7
+  },
+  {
+   "kind": "before",
+   "q": "What did you see before this?",
+   "start": 20440,
+   "end": 21650,
+   "gen": 4,
+   "first_audio": 21963,
+   "ttfab_ms": 312.5
+  },
+  {
+   "kind": "memory",
+   "q": "What did I ask you before?",
+   "start": 25720,
+   "end": 26985,
+   "gen": 5,
+   "first_audio": 27283,
+   "ttfab_ms": 298.7
+  },
+  {
+   "kind": "long",
+   "q": "Describe everything in detail, please.",
+   "start": 32420,
+   "end": 34659,
+   "gen": 6,
+   "first_audio": 34984,
+   "ttfab_ms": 325.3
+  },
+  {
+   "kind": "bargein",
+   "q": "Wait, how many shapes are there?",
+   "start": 36600,
+   "end": 38106,
+   "cancel": 36673,
+   "gen": 6,
+   "bargein_ms": 73.0
+  },
+  {
+   "kind": "followup",
+   "q": "Wait, how many shapes are there?",
+   "start": 36600,
+   "end": 38106,
+   "gen": 7,
+   "first_audio": 38405,
+   "ttfab_ms": 299.1
+  }
+ ],
+ "events": [
+  {
+   "t_ms": 69,
+   "type": "keyframe",
+   "id": 1,
+   "novelty": 99.0,
+   "reason": "first"
+  },
+  {
+   "t_ms": 108,
+   "type": "stats",
+   "session": {
+    "audio_frames": 4,
+    "audio_seq_gaps": 0,
+    "video_frames": 1,
+    "video_seq_gaps": 0,
+    "spec_started": 0,
+    "spec_hits": 0,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 0
+   },
+   "vision": {
+    "received": 1,
+    "dropped_backpressure": 0,
+    "processed": 1,
+    "keyframes": 1,
+    "bytes_in": 16845
+   },
+   "vision_ms_p50": 21.502,
+   "vad_us_p50": 1014.4,
+   "echo_gate": {
+    "checked": 0,
+    "gated": 0
+   },
+   "rtt_ms": 1.0,
+   "egress": {
+    "audio_bytes": 0,
+    "audio_frames": 0,
+    "ctrl_msgs": 3,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 1938,
+   "type": "keyframe",
+   "id": 2,
+   "novelty": 2.02,
+   "reason": "change"
+  },
+  {
+   "t_ms": 2121,
+   "type": "stats",
+   "session": {
+    "audio_frames": 105,
+    "audio_seq_gaps": 0,
+    "video_frames": 21,
+    "video_seq_gaps": 0,
+    "spec_started": 0,
+    "spec_hits": 0,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 0
+   },
+   "vision": {
+    "received": 21,
+    "dropped_backpressure": 0,
+    "processed": 21,
+    "keyframes": 2,
+    "bytes_in": 349066
+   },
+   "vision_ms_p50": 1.335,
+   "vad_us_p50": 630.2,
+   "echo_gate": {
+    "checked": 0,
+    "gated": 0
+   },
+   "rtt_ms": 2.994384765625,
+   "egress": {
+    "audio_bytes": 0,
+    "audio_frames": 0,
+    "ctrl_msgs": 6,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 3230,
+   "type": "vad",
+   "state": "speech",
+   "sample": 50176
+  },
+  {
+   "t_ms": 4065,
+   "type": "transcript",
+   "text": "What do you see right now",
+   "final": false
+  },
+  {
+   "t_ms": 4133,
+   "type": "stats",
+   "session": {
+    "audio_frames": 206,
+    "audio_seq_gaps": 0,
+    "video_frames": 41,
+    "video_seq_gaps": 0,
+    "spec_started": 0,
+    "spec_hits": 0,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 0
+   },
+   "vision": {
+    "received": 41,
+    "dropped_backpressure": 0,
+    "processed": 41,
+    "keyframes": 2,
+    "bytes_in": 672660
+   },
+   "vision_ms_p50": 1.22,
+   "vad_us_p50": 605.9,
+   "echo_gate": {
+    "checked": 0,
+    "gated": 0
+   },
+   "rtt_ms": 0.96435546875,
+   "egress": {
+    "audio_bytes": 0,
+    "audio_frames": 0,
+    "ctrl_msgs": 10,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 4377,
+   "type": "vad",
+   "state": "pause"
+  },
+  {
+   "t_ms": 4484,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t_ms": 4484,
+   "type": "transcript",
+   "text": "What do you see right now?",
+   "final": true
+  },
+  {
+   "t_ms": 4484,
+   "type": "response_start",
+   "gen": 1,
+   "turn": 1,
+   "speculative": true,
+   "speech_end_ms": 1797010528486.3176
+  },
+  {
+   "t_ms": 4597,
+   "type": "assistant_text",
+   "gen": 1,
+   "text": "I see an orange square.",
+   "offset_ms": 0
+  },
+  {
+   "t_ms": 4600,
+   "type": "metrics",
+   "turn": {
+    "session": "366b287dcf45",
+    "turn": 1,
+    "gen": 1,
+    "transcript": "What do you see right now?",
+    "speculative": true,
+    "server_ttfab_ms": 372.7,
+    "endpoint_wait_ms": 258.2,
+    "asr_finalize_ms": 0.4,
+    "pipeline_start_rel_end_ms": 151.6,
+    "llm_ttft_ms": 15.0,
+    "first_chunk_ms": 24.0,
+    "tts_first_ms": 195.6,
+    "gate_open_rel_end_ms": 259.2,
+    "frames": 2,
+    "image_tokens": 526,
+    "naive_image_tokens": 18040,
+    "select_ms": 0.28,
+    "clock_offset_ms": 0.5
+   }
+  },
+  {
+   "t_ms": 4601,
+   "type": "response_end",
+   "gen": 1,
+   "text": "I see an orange square.",
+   "tts_ms": [
+    195.6
+   ]
+  },
+  {
+   "t_ms": 6134,
+   "type": "stats",
+   "session": {
+    "audio_frames": 306,
+    "audio_seq_gaps": 0,
+    "video_frames": 62,
+    "video_seq_gaps": 0,
+    "spec_started": 1,
+    "spec_hits": 1,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 1
+   },
+   "vision": {
+    "received": 62,
+    "dropped_backpressure": 0,
+    "processed": 62,
+    "keyframes": 2,
+    "bytes_in": 1012049
+   },
+   "vision_ms_p50": 1.236,
+   "vad_us_p50": 612.6,
+   "echo_gate": {
+    "checked": 48,
+    "gated": 48
+   },
+   "rtt_ms": 0.965087890625,
+   "egress": {
+    "audio_bytes": 59418,
+    "audio_frames": 47,
+    "ctrl_msgs": 19,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 7638,
+   "type": "keyframe",
+   "id": 3,
+   "novelty": 1.73,
+   "reason": "change"
+  },
+  {
+   "t_ms": 8151,
+   "type": "stats",
+   "session": {
+    "audio_frames": 407,
+    "audio_seq_gaps": 0,
+    "video_frames": 81,
+    "video_seq_gaps": 0,
+    "spec_started": 1,
+    "spec_hits": 1,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 1
+   },
+   "vision": {
+    "received": 81,
+    "dropped_backpressure": 0,
+    "processed": 81,
+    "keyframes": 3,
+    "bytes_in": 1318536
+   },
+   "vision_ms_p50": 1.209,
+   "vad_us_p50": 609.8,
+   "echo_gate": {
+    "checked": 68,
+    "gated": 68
+   },
+   "rtt_ms": 0.0,
+   "egress": {
+    "audio_bytes": 59418,
+    "audio_frames": 47,
+    "ctrl_msgs": 22,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 8952,
+   "type": "vad",
+   "state": "speech",
+   "sample": 141824
+  },
+  {
+   "t_ms": 9798,
+   "type": "transcript",
+   "text": "How many shapes do you?",
+   "final": false
+  },
+  {
+   "t_ms": 10152,
+   "type": "stats",
+   "session": {
+    "audio_frames": 506,
+    "audio_seq_gaps": 0,
+    "video_frames": 102,
+    "video_seq_gaps": 0,
+    "spec_started": 1,
+    "spec_hits": 1,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 1
+   },
+   "vision": {
+    "received": 102,
+    "dropped_backpressure": 0,
+    "processed": 102,
+    "keyframes": 3,
+    "bytes_in": 1658435
+   },
+   "vision_ms_p50": 1.199,
+   "vad_us_p50": 596.1,
+   "echo_gate": {
+    "checked": 68,
+    "gated": 68
+   },
+   "rtt_ms": 0.994873046875,
+   "egress": {
+    "audio_bytes": 59418,
+    "audio_frames": 47,
+    "ctrl_msgs": 26,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 10387,
+   "type": "vad",
+   "state": "pause"
+  },
+  {
+   "t_ms": 10503,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t_ms": 10504,
+   "type": "transcript",
+   "text": "How many shapes do you see?",
+   "final": true
+  },
+  {
+   "t_ms": 10504,
+   "type": "response_start",
+   "gen": 2,
+   "turn": 2,
+   "speculative": true,
+   "speech_end_ms": 1797010534502.3176
+  },
+  {
+   "t_ms": 10509,
+   "type": "assistant_text",
+   "gen": 2,
+   "text": "I can see one shape:",
+   "offset_ms": 0
+  },
+  {
+   "t_ms": 10509,
+   "type": "metrics",
+   "turn": {
+    "session": "366b287dcf45",
+    "turn": 2,
+    "gen": 2,
+    "transcript": "How many shapes do you see?",
+    "speculative": true,
+    "server_ttfab_ms": 262.6,
+    "endpoint_wait_ms": 261.6,
+    "asr_finalize_ms": 0.4,
+    "pipeline_start_rel_end_ms": 145.5,
+    "llm_ttft_ms": 5.0,
+    "first_chunk_ms": 19.0,
+    "tts_first_ms": 63.9,
+    "gate_open_rel_end_ms": 262.6,
+    "frames": 3,
+    "image_tokens": 789,
+    "naive_image_tokens": 42640,
+    "select_ms": 0.55,
+    "clock_offset_ms": 0.5
+   }
+  },
+  {
+   "t_ms": 10562,
+   "type": "assistant_text",
+   "gen": 2,
+   "text": "an orange circle.",
+   "offset_ms": 1402
+  },
+  {
+   "t_ms": 10563,
+   "type": "response_end",
+   "gen": 2,
+   "text": "I can see one shape: an orange circle.",
+   "tts_ms": [
+    63.9,
+    58.5
+   ]
+  },
+  {
+   "t_ms": 12226,
+   "type": "stats",
+   "session": {
+    "audio_frames": 610,
+    "audio_seq_gaps": 0,
+    "video_frames": 123,
+    "video_seq_gaps": 0,
+    "spec_started": 2,
+    "spec_hits": 2,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 2
+   },
+   "vision": {
+    "received": 123,
+    "dropped_backpressure": 0,
+    "processed": 123,
+    "keyframes": 3,
+    "bytes_in": 1997533
+   },
+   "vision_ms_p50": 1.196,
+   "vad_us_p50": 573.6,
+   "echo_gate": {
+    "checked": 121,
+    "gated": 121
+   },
+   "rtt_ms": 0.9677734375,
+   "egress": {
+    "audio_bytes": 144258,
+    "audio_frames": 115,
+    "ctrl_msgs": 36,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 14224,
+   "type": "stats",
+   "session": {
+    "audio_frames": 710,
+    "audio_seq_gaps": 0,
+    "video_frames": 142,
+    "video_seq_gaps": 0,
+    "spec_started": 2,
+    "spec_hits": 2,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 2
+   },
+   "vision": {
+    "received": 142,
+    "dropped_backpressure": 0,
+    "processed": 142,
+    "keyframes": 3,
+    "bytes_in": 2304505
+   },
+   "vision_ms_p50": 1.181,
+   "vad_us_p50": 563.7,
+   "echo_gate": {
+    "checked": 160,
+    "gated": 160
+   },
+   "rtt_ms": 1.050048828125,
+   "egress": {
+    "audio_bytes": 144258,
+    "audio_frames": 115,
+    "ctrl_msgs": 38,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 14336,
+   "type": "keyframe",
+   "id": 4,
+   "novelty": 1.22,
+   "reason": "change"
+  },
+  {
+   "t_ms": 15342,
+   "type": "vad",
+   "state": "speech",
+   "sample": 243712
+  },
+  {
+   "t_ms": 15934,
+   "type": "keyframe",
+   "id": 5,
+   "novelty": 1.82,
+   "reason": "change"
+  },
+  {
+   "t_ms": 16176,
+   "type": "transcript",
+   "text": "What do you see right now",
+   "final": false
+  },
+  {
+   "t_ms": 16245,
+   "type": "stats",
+   "session": {
+    "audio_frames": 811,
+    "audio_seq_gaps": 0,
+    "video_frames": 163,
+    "video_seq_gaps": 0,
+    "spec_started": 2,
+    "spec_hits": 2,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 2
+   },
+   "vision": {
+    "received": 163,
+    "dropped_backpressure": 0,
+    "processed": 163,
+    "keyframes": 5,
+    "bytes_in": 2653912
+   },
+   "vision_ms_p50": 1.173,
+   "vad_us_p50": 564.1,
+   "echo_gate": {
+    "checked": 160,
+    "gated": 160
+   },
+   "rtt_ms": 0.9951171875,
+   "egress": {
+    "audio_bytes": 144258,
+    "audio_frames": 115,
+    "ctrl_msgs": 44,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 16342,
+   "type": "vad",
+   "state": "pause"
+  },
+  {
+   "t_ms": 16447,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t_ms": 16448,
+   "type": "transcript",
+   "text": "What do you see right now?",
+   "final": true
+  },
+  {
+   "t_ms": 16448,
+   "type": "response_start",
+   "gen": 3,
+   "turn": 3,
+   "speculative": true,
+   "speech_end_ms": 1797010540454.3176
+  },
+  {
+   "t_ms": 16449,
+   "type": "assistant_text",
+   "gen": 3,
+   "text": "I see a yellow triangle",
+   "offset_ms": 0
+  },
+  {
+   "t_ms": 16449,
+   "type": "metrics",
+   "turn": {
+    "session": "366b287dcf45",
+    "turn": 3,
+    "gen": 3,
+    "transcript": "What do you see right now?",
+    "speculative": true,
+    "server_ttfab_ms": 256.0,
+    "endpoint_wait_ms": 254.0,
+    "asr_finalize_ms": 0.5,
+    "pipeline_start_rel_end_ms": 149.5,
+    "llm_ttft_ms": 6.0,
+    "first_chunk_ms": 20.0,
+    "tts_first_ms": 81.6,
+    "gate_open_rel_end_ms": 255.0,
+    "frames": 3,
+    "image_tokens": 789,
+    "naive_image_tokens": 50020,
+    "select_ms": 0.87,
+    "clock_offset_ms": 0.5
+   }
+  },
+  {
+   "t_ms": 16504,
+   "type": "assistant_text",
+   "gen": 3,
+   "text": "and a red triangle.",
+   "offset_ms": 1812
+  },
+  {
+   "t_ms": 16505,
+   "type": "response_end",
+   "gen": 3,
+   "text": "I see a yellow triangle and a red triangle.",
+   "tts_ms": [
+    81.6,
+    55.3
+   ]
+  },
+  {
+   "t_ms": 18257,
+   "type": "stats",
+   "session": {
+    "audio_frames": 912,
+    "audio_seq_gaps": 0,
+    "video_frames": 183,
+    "video_seq_gaps": 0,
+    "spec_started": 3,
+    "spec_hits": 3,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 3
+   },
+   "vision": {
+    "received": 183,
+    "dropped_backpressure": 0,
+    "processed": 183,
+    "keyframes": 5,
+    "bytes_in": 2999822
+   },
+   "vision_ms_p50": 1.181,
+   "vad_us_p50": 559.3,
+   "echo_gate": {
+    "checked": 216,
+    "gated": 216
+   },
+   "rtt_ms": 1.014892578125,
+   "egress": {
+    "audio_bytes": 247980,
+    "audio_frames": 197,
+    "ctrl_msgs": 54,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 20282,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1013,
+    "audio_seq_gaps": 0,
+    "video_frames": 203,
+    "video_seq_gaps": 0,
+    "spec_started": 3,
+    "spec_hits": 3,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 3
+   },
+   "vision": {
+    "received": 203,
+    "dropped_backpressure": 0,
+    "processed": 203,
+    "keyframes": 5,
+    "bytes_in": 3345004
+   },
+   "vision_ms_p50": 1.176,
+   "vad_us_p50": 556.3,
+   "echo_gate": {
+    "checked": 270,
+    "gated": 270
+   },
+   "rtt_ms": 0.0,
+   "egress": {
+    "audio_bytes": 247980,
+    "audio_frames": 197,
+    "ctrl_msgs": 56,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 20642,
+   "type": "vad",
+   "state": "speech",
+   "sample": 328704
+  },
+  {
+   "t_ms": 21478,
+   "type": "transcript",
+   "text": "What did you see before there",
+   "final": false
+  },
+  {
+   "t_ms": 21844,
+   "type": "vad",
+   "state": "pause"
+  },
+  {
+   "t_ms": 21961,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t_ms": 21961,
+   "type": "transcript",
+   "text": "What did you see before this?",
+   "final": true
+  },
+  {
+   "t_ms": 21961,
+   "type": "response_start",
+   "gen": 4,
+   "turn": 4,
+   "speculative": true,
+   "speech_end_ms": 1797010545958.3176
+  },
+  {
+   "t_ms": 21963,
+   "type": "assistant_text",
+   "gen": 4,
+   "text": "Before this, you showed me",
+   "offset_ms": 0
+  },
+  {
+   "t_ms": 21963,
+   "type": "metrics",
+   "turn": {
+    "session": "366b287dcf45",
+    "turn": 4,
+    "gen": 4,
+    "transcript": "What did you see before this?",
+    "speculative": true,
+    "server_ttfab_ms": 265.5,
+    "endpoint_wait_ms": 265.5,
+    "asr_finalize_ms": 0.2,
+    "pipeline_start_rel_end_ms": 147.9,
+    "llm_ttft_ms": 3.0,
+    "first_chunk_ms": 21.0,
+    "tts_first_ms": 85.9,
+    "gate_open_rel_end_ms": 265.5,
+    "frames": 2,
+    "image_tokens": 526,
+    "naive_image_tokens": 50020,
+    "select_ms": 0.41,
+    "clock_offset_ms": -0.5
+   }
+  },
+  {
+   "t_ms": 22019,
+   "type": "assistant_text",
+   "gen": 4,
+   "text": "a yellow triangle.",
+   "offset_ms": 1764
+  },
+  {
+   "t_ms": 22019,
+   "type": "response_end",
+   "gen": 4,
+   "text": "Before this, you showed me a yellow triangle.",
+   "tts_ms": [
+    85.9,
+    57.6
+   ]
+  },
+  {
+   "t_ms": 22337,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1116,
+    "audio_seq_gaps": 0,
+    "video_frames": 224,
+    "video_seq_gaps": 0,
+    "spec_started": 4,
+    "spec_hits": 4,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 4
+   },
+   "vision": {
+    "received": 224,
+    "dropped_backpressure": 0,
+    "processed": 224,
+    "keyframes": 5,
+    "bytes_in": 3708519
+   },
+   "vision_ms_p50": 1.179,
+   "vad_us_p50": 556.3,
+   "echo_gate": {
+    "checked": 281,
+    "gated": 281
+   },
+   "rtt_ms": 1.037841796875,
+   "egress": {
+    "audio_bytes": 308284,
+    "audio_frames": 245,
+    "ctrl_msgs": 68,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 24381,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1218,
+    "audio_seq_gaps": 0,
+    "video_frames": 244,
+    "video_seq_gaps": 0,
+    "spec_started": 4,
+    "spec_hits": 4,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 4
+   },
+   "vision": {
+    "received": 244,
+    "dropped_backpressure": 0,
+    "processed": 244,
+    "keyframes": 5,
+    "bytes_in": 4055288
+   },
+   "vision_ms_p50": 1.185,
+   "vad_us_p50": 551.5,
+   "echo_gate": {
+    "checked": 345,
+    "gated": 345
+   },
+   "rtt_ms": 0.0,
+   "egress": {
+    "audio_bytes": 344194,
+    "audio_frames": 274,
+    "ctrl_msgs": 70,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 25961,
+   "type": "vad",
+   "state": "speech",
+   "sample": 413696
+  },
+  {
+   "t_ms": 26382,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1318,
+    "audio_seq_gaps": 0,
+    "video_frames": 264,
+    "video_seq_gaps": 0,
+    "spec_started": 4,
+    "spec_hits": 4,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 4
+   },
+   "vision": {
+    "received": 264,
+    "dropped_backpressure": 0,
+    "processed": 264,
+    "keyframes": 5,
+    "bytes_in": 4400189
+   },
+   "vision_ms_p50": 1.19,
+   "vad_us_p50": 551.7,
+   "echo_gate": {
+    "checked": 372,
+    "gated": 372
+   },
+   "rtt_ms": 0.0,
+   "egress": {
+    "audio_bytes": 344194,
+    "audio_frames": 274,
+    "ctrl_msgs": 73,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 26797,
+   "type": "transcript",
+   "text": "What did I ask you before",
+   "final": false
+  },
+  {
+   "t_ms": 27164,
+   "type": "vad",
+   "state": "pause"
+  },
+  {
+   "t_ms": 27282,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t_ms": 27282,
+   "type": "transcript",
+   "text": "What did I ask you before?",
+   "final": true
+  },
+  {
+   "t_ms": 27282,
+   "type": "response_start",
+   "gen": 5,
+   "turn": 5,
+   "speculative": true,
+   "speech_end_ms": 1797010551270.3176
+  },
+  {
+   "t_ms": 27283,
+   "type": "assistant_text",
+   "gen": 5,
+   "text": "You asked: What did you",
+   "offset_ms": 0
+  },
+  {
+   "t_ms": 27283,
+   "type": "metrics",
+   "turn": {
+    "session": "366b287dcf45",
+    "turn": 5,
+    "gen": 5,
+    "transcript": "What did I ask you before?",
+    "speculative": true,
+    "server_ttfab_ms": 274.9,
+    "endpoint_wait_ms": 273.9,
+    "asr_finalize_ms": 0.2,
+    "pipeline_start_rel_end_ms": 156.4,
+    "llm_ttft_ms": 2.0,
+    "first_chunk_ms": 17.0,
+    "tts_first_ms": 70.9,
+    "gate_open_rel_end_ms": 273.9,
+    "frames": 1,
+    "image_tokens": 263,
+    "naive_image_tokens": 50020,
+    "select_ms": 0.31,
+    "clock_offset_ms": -0.5
+   }
+  },
+  {
+   "t_ms": 27343,
+   "type": "assistant_text",
+   "gen": 5,
+   "text": "see before this?",
+   "offset_ms": 1696
+  },
+  {
+   "t_ms": 27343,
+   "type": "response_end",
+   "gen": 5,
+   "text": "You asked: What did you see before this?",
+   "tts_ms": [
+    70.9,
+    60.3
+   ]
+  },
+  {
+   "t_ms": 28403,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1419,
+    "audio_seq_gaps": 0,
+    "video_frames": 284,
+    "video_seq_gaps": 0,
+    "spec_started": 5,
+    "spec_hits": 5,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 5
+   },
+   "vision": {
+    "received": 284,
+    "dropped_backpressure": 0,
+    "processed": 284,
+    "keyframes": 5,
+    "bytes_in": 4746336
+   },
+   "vision_ms_p50": 1.192,
+   "vad_us_p50": 551.7,
+   "echo_gate": {
+    "checked": 406,
+    "gated": 406
+   },
+   "rtt_ms": 1.011474609375,
+   "egress": {
+    "audio_bytes": 427906,
+    "audio_frames": 340,
+    "ctrl_msgs": 84,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 30423,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1520,
+    "audio_seq_gaps": 0,
+    "video_frames": 304,
+    "video_seq_gaps": 0,
+    "spec_started": 5,
+    "spec_hits": 5,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 5
+   },
+   "vision": {
+    "received": 304,
+    "dropped_backpressure": 0,
+    "processed": 304,
+    "keyframes": 5,
+    "bytes_in": 5090732
+   },
+   "vision_ms_p50": 1.191,
+   "vad_us_p50": 552.1,
+   "echo_gate": {
+    "checked": 470,
+    "gated": 470
+   },
+   "rtt_ms": 1.998291015625,
+   "egress": {
+    "audio_bytes": 439508,
+    "audio_frames": 350,
+    "ctrl_msgs": 86,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 31434,
+   "type": "keyframe",
+   "id": 6,
+   "novelty": 2.33,
+   "reason": "change"
+  },
+  {
+   "t_ms": 32432,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1621,
+    "audio_seq_gaps": 0,
+    "video_frames": 325,
+    "video_seq_gaps": 0,
+    "spec_started": 5,
+    "spec_hits": 5,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 5
+   },
+   "vision": {
+    "received": 325,
+    "dropped_backpressure": 0,
+    "processed": 325,
+    "keyframes": 6,
+    "bytes_in": 5441873
+   },
+   "vision_ms_p50": 1.188,
+   "vad_us_p50": 551.7,
+   "echo_gate": {
+    "checked": 473,
+    "gated": 473
+   },
+   "rtt_ms": 1.9541015625,
+   "egress": {
+    "audio_bytes": 439508,
+    "audio_frames": 350,
+    "ctrl_msgs": 89,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 32562,
+   "type": "vad",
+   "state": "speech",
+   "sample": 519168
+  },
+  {
+   "t_ms": 33386,
+   "type": "transcript",
+   "text": "Describe every",
+   "final": false
+  },
+  {
+   "t_ms": 34432,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1721,
+    "audio_seq_gaps": 0,
+    "video_frames": 345,
+    "video_seq_gaps": 0,
+    "spec_started": 5,
+    "spec_hits": 5,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 5
+   },
+   "vision": {
+    "received": 345,
+    "dropped_backpressure": 0,
+    "processed": 345,
+    "keyframes": 6,
+    "bytes_in": 5771823
+   },
+   "vision_ms_p50": 1.188,
+   "vad_us_p50": 548.1,
+   "echo_gate": {
+    "checked": 473,
+    "gated": 473
+   },
+   "rtt_ms": 1.00244140625,
+   "egress": {
+    "audio_bytes": 439508,
+    "audio_frames": 350,
+    "ctrl_msgs": 93,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 34539,
+   "type": "transcript",
+   "text": "Describe everything into tail plea.",
+   "final": false
+  },
+  {
+   "t_ms": 34863,
+   "type": "vad",
+   "state": "pause"
+  },
+  {
+   "t_ms": 34982,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t_ms": 34982,
+   "type": "transcript",
+   "text": "Describe everything into tale, please,",
+   "final": true
+  },
+  {
+   "t_ms": 34982,
+   "type": "response_start",
+   "gen": 6,
+   "turn": 6,
+   "speculative": true,
+   "speech_end_ms": 1797010558982.3176
+  },
+  {
+   "t_ms": 34984,
+   "type": "assistant_text",
+   "gen": 6,
+   "text": "Sure, here is a detailed",
+   "offset_ms": 0
+  },
+  {
+   "t_ms": 34984,
+   "type": "metrics",
+   "turn": {
+    "session": "366b287dcf45",
+    "turn": 6,
+    "gen": 6,
+    "transcript": "Describe everything into tale, please,",
+    "speculative": true,
+    "server_ttfab_ms": 262.4,
+    "endpoint_wait_ms": 261.5,
+    "asr_finalize_ms": 0.5,
+    "pipeline_start_rel_end_ms": 143.8,
+    "llm_ttft_ms": 2.0,
+    "first_chunk_ms": 22.0,
+    "tts_first_ms": 78.2,
+    "gate_open_rel_end_ms": 261.5,
+    "frames": 1,
+    "image_tokens": 263,
+    "naive_image_tokens": 49610,
+    "select_ms": 0.34,
+    "clock_offset_ms": -0.5
+   }
+  },
+  {
+   "t_ms": 35128,
+   "type": "assistant_text",
+   "gen": 6,
+   "text": "description. Right now I can see a yellow circle.",
+   "offset_ms": 1860
+  },
+  {
+   "t_ms": 35269,
+   "type": "assistant_text",
+   "gen": 6,
+   "text": "The background is a soft, evenly lit gray,",
+   "offset_ms": 5324
+  },
+  {
+   "t_ms": 35364,
+   "type": "assistant_text",
+   "gen": 6,
+   "text": "and the objects have clean edges,",
+   "offset_ms": 8181
+  },
+  {
+   "t_ms": 35518,
+   "type": "assistant_text",
+   "gen": 6,
+   "text": "bright saturated colours and simple geometric outlines.",
+   "offset_ms": 10370
+  },
+  {
+   "t_ms": 35737,
+   "type": "assistant_text",
+   "gen": 6,
+   "text": "Their positions are fairly central in the frame and nothing else is moving in the scene.",
+   "offset_ms": 14120
+  },
+  {
+   "t_ms": 35858,
+   "type": "assistant_text",
+   "gen": 6,
+   "text": "If you move the camera or hold up something new,",
+   "offset_ms": 19213
+  },
+  {
+   "t_ms": 36002,
+   "type": "assistant_text",
+   "gen": 6,
+   "text": "I will notice the change and can describe it to you as well,",
+   "offset_ms": 22040
+  },
+  {
+   "t_ms": 36194,
+   "type": "assistant_text",
+   "gen": 6,
+   "text": "including its colour, its shape and how many objects there are in total.",
+   "offset_ms": 25357
+  },
+  {
+   "t_ms": 36194,
+   "type": "response_end",
+   "gen": 6,
+   "text": "Sure, here is a detailed description. Right now I can see a yellow circle.  The background is a soft, evenly lit gray, and the objects have clean edges, bright saturated colours and simple geometric outlines. Their positions are fairly central in the frame and nothing else is moving in the scene. If you move the camera or hold up something new, I will notice the change and can describe it to you as well, including its colour, its shape and how many objects there are in total.",
+   "tts_ms": [
+    78.2,
+    145.0,
+    140.4,
+    94.6,
+    154.3,
+    217.4,
+    122.1,
+    142.6,
+    191.5
+   ]
+  },
+  {
+   "t_ms": 36451,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1821,
+    "audio_seq_gaps": 0,
+    "video_frames": 365,
+    "video_seq_gaps": 0,
+    "spec_started": 6,
+    "spec_hits": 6,
+    "spec_discarded": 0,
+    "bargeins": 0,
+    "turns": 6
+   },
+   "vision": {
+    "received": 365,
+    "dropped_backpressure": 0,
+    "processed": 365,
+    "keyframes": 6,
+    "bytes_in": 6101140
+   },
+   "vision_ms_p50": 1.196,
+   "vad_us_p50": 555.3,
+   "echo_gate": {
+    "checked": 518,
+    "gated": 518
+   },
+   "rtt_ms": 0.963623046875,
+   "egress": {
+    "audio_bytes": 534876,
+    "audio_frames": 425,
+    "ctrl_msgs": 111,
+    "dropped_frames": 0
+   }
+  },
+  {
+   "t_ms": 36673,
+   "type": "cancel",
+   "gen": 6,
+   "reason": "barge_in",
+   "onset_ms": 1797010560870.3176,
+   "detect_ms": 1797010560934.3271
+  },
+  {
+   "t_ms": 36673,
+   "type": "vad",
+   "state": "speech",
+   "sample": 585728
+  },
+  {
+   "t_ms": 37521,
+   "type": "transcript",
+   "text": "Wait, how many?",
+   "final": false
+  },
+  {
+   "t_ms": 38272,
+   "type": "vad",
+   "state": "pause"
+  },
+  {
+   "t_ms": 38403,
+   "type": "vad",
+   "state": "end"
+  },
+  {
+   "t_ms": 38403,
+   "type": "transcript",
+   "text": "Wait, how many shapes are there?",
+   "final": true
+  },
+  {
+   "t_ms": 38403,
+   "type": "response_start",
+   "gen": 7,
+   "turn": 7,
+   "speculative": true,
+   "speech_end_ms": 1797010562406.3176
+  },
+  {
+   "t_ms": 38405,
+   "type": "assistant_text",
+   "gen": 7,
+   "text": "I can see one shape:",
+   "offset_ms": 0
+  },
+  {
+   "t_ms": 38405,
+   "type": "metrics",
+   "turn": {
+    "session": "366b287dcf45",
+    "turn": 7,
+    "gen": 7,
+    "transcript": "Wait, how many shapes are there?",
+    "speculative": true,
+    "server_ttfab_ms": 259.2,
+    "endpoint_wait_ms": 258.2,
+    "asr_finalize_ms": 0.4,
+    "pipeline_start_rel_end_ms": 128.9,
+    "llm_ttft_ms": 2.0,
+    "first_chunk_ms": 21.0,
+    "tts_first_ms": 70.4,
+    "gate_open_rel_end_ms": 258.2,
+    "frames": 1,
+    "image_tokens": 263,
+    "naive_image_tokens": 49610,
+    "select_ms": 0.2,
+    "clock_offset_ms": -0.5
+   }
+  },
+  {
+   "t_ms": 38461,
+   "type": "assistant_text",
+   "gen": 7,
+   "text": "a yellow circle.",
+   "offset_ms": 1544
+  },
+  {
+   "t_ms": 38462,
+   "type": "response_end",
+   "gen": 7,
+   "text": "I can see one shape: a yellow circle.",
+   "tts_ms": [
+    70.4,
+    58.1
+   ]
+  },
+  {
+   "t_ms": 38462,
+   "type": "stats",
+   "session": {
+    "audio_frames": 1922,
+    "audio_seq_gaps": 0,
+    "video_frames": 385,
+    "video_seq_gaps": 0,
+    "spec_started": 7,
+    "spec_hits": 7,
+    "spec_discarded": 0,
+    "bargeins": 1,
+    "turns": 7
+   },
+   "vision": {
+    "received": 385,
+    "dropped_backpressure": 0,
+    "processed": 385,
+    "keyframes": 6,
+    "bytes_in": 6430899
+   },
+   "vision_ms_p50": 1.196,
+   "vad_us_p50": 552.4,
+   "echo_gate": {
+    "checked": 527,
+    "gated": 524
+   },
+   "rtt_ms": 1.015380859375,
+   "egress": {
+    "audio_bytes": 593238,
+    "audio_frames": 471,
+    "ctrl_msgs": 124,
+    "dropped_frames": 674
+   }
+  },
+  {
+   "t_ms": 40501,
+   "type": "stats",
+   "session": {
+    "audio_frames": 2024,
+    "audio_seq_gaps": 0,
+    "video_frames": 405,
+    "video_seq_gaps": 0,
+    "spec_started": 7,
+    "spec_hits": 7,
+    "spec_discarded": 0,
+    "bargeins": 1,
+    "turns": 7
+   },
+   "vision": {
+    "received": 405,
+    "dropped_backpressure": 0,
+    "processed": 405,
+    "keyframes": 6,
+    "bytes_in": 6759723
+   },
+   "vision_ms_p50": 1.192,
+   "vad_us_p50": 551.5,
+   "echo_gate": {
+    "checked": 591,
+    "gated": 588
+   },
+   "rtt_ms": 0.0,
+   "egress": {
+    "audio_bytes": 626086,
+    "audio_frames": 497,
+    "ctrl_msgs": 126,
+    "dropped_frames": 674
+   }
+  }
+ ]
+}

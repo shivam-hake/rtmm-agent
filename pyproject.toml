@@ -1,0 +1,16 @@
+[project]
+name = "rtmm-agent"
+version = "1.0.0"
+description = "Real-time multimodal (video + speech) voice agent with sub-500 ms time-to-first-audio-byte and <150 ms barge-in"
+requires-python = ">=3.11"
+readme = "README.md"
+license = { text = "MIT" }
+
+[project.scripts]
+rtagent = "rtagent.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["rtagent*", "bench*"]
+
+[tool.ruff]
+line-length = 120

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Real-time multimodal voice agent</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Real-time multimodal voice agent</h1>
+  <span id="conn" class="pill">idle</span>
+  <span id="vad" class="pill">vad</span>
+  <span id="agent" class="pill">agent</span>
+  <span id="engines" class="engines"></span>
+</header>
+<main>
+  <section class="left">
+    <video id="video" autoplay muted playsinline></video>
+    <div class="controls">
+      <button id="start">Start (mic + camera)</button>
+      <label>video fps <select id="fps"><option>2</option><option selected>5</option><option>10</option></select></label>
+      <label><input type="checkbox" id="localduck" checked> instant local barge-in duck</label>
+      <button id="reset" class="ghost">Reset memory</button>
+    </div>
+    <h3>Keyframes kept by the visual buffer</h3>
+    <div id="keyframes"></div>
+    <div id="vstats" class="small"></div>
+  </section>
+  <section class="mid">
+    <div id="chat"></div>
+    <form id="textform"><input id="textin" placeholder="…or type a question"><button>Send</button></form>
+  </section>
+  <section class="right">
+    <div class="kpis">
+      <div><b id="ttfab-last">–</b><span>TTFAB ms (last, client-measured)</span></div>
+      <div><b id="ttfab-p50">–</b><span>p50</span></div>
+      <div><b id="ttfab-p95">–</b><span>p95</span></div>
+      <div><b id="barge-last">–</b><span>barge-in ms (onset→cancel)</span></div>
+    </div>
+    <canvas id="spark" width="320" height="70"></canvas>
+    <h3>Last turn latency breakdown</h3>
+    <table id="breakdown"></table>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

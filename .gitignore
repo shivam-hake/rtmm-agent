@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+models/
+runs/
+bench/results/*/server.log
+demo/*.wav
+
+.env
+.pytest_cache/
+demo/server.log

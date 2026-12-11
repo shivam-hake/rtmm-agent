@@ -1,0 +1,247 @@
+"""Fast, model-free unit tests for every pipeline stage."""
+import asyncio
+import json
+
+import numpy as np
+import pytest
+
+from rtagent import protocol
+from rtagent.audio.vad import EnergyVAD, VADParams, VADStateMachine
+from rtagent.asr import looks_incomplete
+from rtagent.memory import ConversationMemory
+from rtagent.pipeline.chunker import SpeechChunker
+from rtagent.transport.egress import Egress
+from rtagent.tts import SynthTTS
+from rtagent.vision.features import extract, novelty
+from rtagent.vision.keyframes import KeyframeSelector, VisualBuffer
+
+
+# ---------------------------------------------------------------- protocol
+def test_protocol_roundtrip():
+    pcm = np.arange(320, dtype="<i2").tobytes()
+    kind, seq, ts, payload = protocol.unpack_in(protocol.pack_audio_in(7, 123.5, pcm))
+    assert (kind, seq, ts, bytes(payload)) == (protocol.AUDIO_IN, 7, 123.5, pcm)
+    gen, seq, sr, payload = protocol.unpack_audio_out(protocol.pack_audio_out(3, 9, 16000, pcm))
+    assert (gen, seq, sr, bytes(payload)) == (3, 9, 16000, pcm)
+    with pytest.raises(ValueError):
+        protocol.unpack_in(b"\x09" + b"\x00" * 20)
+
+
+# ---------------------------------------------------------------- VAD state machine
+def run_sm(probs, **kw):
+    sm = VADStateMachine(VADParams(**kw))
+    out = []
+    for i, p in enumerate(probs):
+        out += [(k, s // 512, i) for k, s in sm.process(p, i * 512)]
+    return out
+
+
+def test_vad_start_requires_min_speech():
+    assert run_sm([1, 1, 0, 0] + [0] * 10) == []                     # 64 ms blip: ignored
+    ev = run_sm([0, 1, 1, 1, 1] + [0] * 10)
+    assert ev[0] == ("start", 1, 3)                                    # onset marked at frame 1
+
+
+def test_vad_pause_end_and_resume():
+    ev = run_sm([1] * 5 + [0] * 3 + [1] * 3 + [0] * 10)
+    kinds = [e[0] for e in ev]
+    assert kinds == ["start", "pause", "resume", "pause", "end"]
+    end = [e for e in ev if e[0] == "end"][0]
+    assert end[1] == 11 and end[2] == 11 + 8 - 1                     # 256 ms = 8 frames of silence
+
+
+def test_vad_hysteresis_band_does_not_end():
+    ev = run_sm([1] * 5 + [0.4] * 20)                                  # between neg (0.35) and pos (0.5)
+    assert [e[0] for e in ev] == ["start"]
+
+
+def test_energy_vad_separates_voice_from_white_noise():
+    vad = EnergyVAD()
+    rng = np.random.default_rng(0)
+    for _ in range(30):
+        vad(rng.normal(0, 0.003, 512).astype(np.float32))
+    noise_p = np.mean([vad(rng.normal(0, 0.05, 512).astype(np.float32)) for _ in range(20)])
+    v = SynthTTS().synth("hello there how are you").astype(np.float32) / 32768
+    voice_p = np.mean([vad(v[i:i + 512]) for i in range(0, len(v) - 512, 512)])
+    assert voice_p > 0.6 and noise_p < 0.2
+
+
+def test_semantic_endpointing_signal():
+    assert looks_incomplete("show me the")
+    assert not looks_incomplete("what color is it?")
+
+
+# ---------------------------------------------------------------- chunker
+def feed(chunker, text):
+    out = []
+    for tok in text.split(" "):
+        out += chunker.push(tok + " ")
+    return out + chunker.flush()
+
+
+def test_first_chunk_is_short_and_eager():
+    c = SpeechChunker()
+    chunks = feed(c, "I see an orange square and a purple circle on the table today.")
+    assert len(chunks[0].split()) <= 5
+    assert " ".join(chunks).replace("  ", " ") .startswith("I see an orange")
+
+
+def test_chunker_respects_sentences_numbers_and_abbreviations():
+    c = SpeechChunker()
+    chunks = feed(c, "It's purple. The price is 3.5 dollars, e.g. cheap. Dr. Smith agrees with this plan entirely.")
+    assert chunks[0] == "It's purple."
+    joined = " | ".join(chunks)
+    assert "3.5" in joined and "e.g. cheap" in joined and "Dr. Smith" in joined
+
+
+def test_chunker_strips_markdown():
+    c = SpeechChunker()
+    assert "**" not in " ".join(feed(c, "**Bold** text with `code` here, and more words follow now."))
+
+
+# ---------------------------------------------------------------- vision
+def _jpeg(color=(200, 40, 40), pos=200, noise=0, seed=0):
+    import io
+    from PIL import Image, ImageDraw
+    rng = np.random.default_rng(seed)
+    im = Image.new("RGB", (640, 480), (170, 170, 170))
+    ImageDraw.Draw(im).ellipse([pos, 180, pos + 120, 300], fill=color)
+    a = np.asarray(im, dtype=np.float32) + rng.normal(0, noise, (480, 640, 3))
+    out = io.BytesIO()
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(out, "JPEG", quality=75)
+    return out.getvalue()
+
+
+def test_novelty_ignores_noise_and_flicker_but_sees_change():
+    a, b = extract(_jpeg(noise=4, seed=1)), extract(_jpeg(noise=4, seed=2))
+    assert novelty(a, b) < 0.3
+    import io
+    from PIL import Image, ImageEnhance
+    bright = io.BytesIO()
+    ImageEnhance.Brightness(Image.open(io.BytesIO(_jpeg()))).enhance(1.06).save(bright, "JPEG")
+    assert novelty(extract(_jpeg()), extract(bright.getvalue())) < 0.3   # 6 % exposure change
+    assert novelty(a, extract(_jpeg(color=(40, 160, 60)))) > 1.0          # recoloured object
+    assert novelty(a, extract(_jpeg(pos=420))) > 1.0                       # moved object
+
+
+def test_keyframe_selector_commits_once_per_view():
+    ks = KeyframeSelector()
+    frames = [_jpeg(seed=i, noise=3) for i in range(10)] + \
+             [_jpeg(color=(40, 80, 220), seed=i, noise=3) for i in range(10)]
+    commits = [ks.process(j, i * 200.0) for i, j in enumerate(frames)]
+    kept = [c for c in commits if c is not None]
+    assert len(kept) == 2 and kept[1].reason == "change"
+
+
+def test_visual_buffer_selection_budget_and_order():
+    vb = VisualBuffer(size=8, long_side=512)
+    ks = KeyframeSelector(settle_ms=0, min_interval_ms=0)
+    colors = [(200, 40, 40), (40, 160, 60), (40, 80, 220), (240, 210, 45)]
+    for i, col in enumerate(colors):
+        j = _jpeg(color=col)
+        c = ks.process(j, i * 1000.0)
+        vb.add(vb.make_keyframe(c))
+        vb.note_frame(j, i * 1000.0, c.feats)
+    sel = vb.select(2000, 3000, max_frames=3, token_budget=600)
+    assert sel.tokens <= 600 and 1 <= len(sel.frames) <= 3
+    assert [f.capture_ms for f in sel.frames] == sorted(f.capture_ms for f in sel.frames)
+    assert sel.frames[-1].capture_ms == 3000.0                             # current view last
+    assert sel.naive_tokens > sel.tokens
+
+
+# ---------------------------------------------------------------- memory
+def test_memory_keeps_images_only_on_current_turn():
+    m = ConversationMemory(max_turns=2)
+    for i in range(4):
+        m.add_user(f"q{i}", 2)
+        m.add_assistant(f"a{i}")
+    from rtagent.vision.keyframes import Selection
+    msgs = m.build("now?", Selection(), 0)
+    assert msgs[0]["role"] == "user" and len(msgs) == 5
+    assert all(b["type"] == "text" for msg in msgs[:-1] for b in msg["content"])
+
+
+# ---------------------------------------------------------------- egress
+def test_egress_cancel_purges_and_prioritises():
+    async def go():
+        sent = []
+
+        async def st(t):
+            sent.append(("t", json.loads(t)))
+
+        async def sb(b):
+            sent.append(("b", protocol.unpack_audio_out(b)[0]))
+            await asyncio.sleep(0)
+
+        e = Egress(st, sb, max_lead_ms=10_000, frame_ms=40)
+        e.send_audio(1, 16000, np.zeros(16000, np.int16))     # 25 frames queued
+        e.drop(1)
+        e.send_json({"type": "cancel", "gen": 1}, priority=True)
+        e.send_audio(1, 16000, np.zeros(1600, np.int16))      # late audio of a cancelled gen
+        e.send_audio(2, 16000, np.zeros(1600, np.int16))
+        task = asyncio.create_task(e.run())
+        await asyncio.sleep(0.05)
+        task.cancel()
+        return sent
+    sent = asyncio.run(go())
+    assert sent[0] == ("t", {"type": "cancel", "gen": 1})
+    assert all(g == 2 for k, g in sent if k == "b")
+
+
+def test_egress_lead_limiter_paces_audio():
+    async def go():
+        n = 0
+
+        async def st(t):
+            pass
+
+        async def sb(b):
+            nonlocal n
+            n += 1
+        e = Egress(st, sb, max_lead_ms=200, frame_ms=40)
+        e.send_audio(1, 16000, np.zeros(16000 * 3, np.int16))   # 3 s of audio
+        task = asyncio.create_task(e.run())
+        await asyncio.sleep(0.3)
+        task.cancel()
+        return n
+    n = asyncio.run(go())
+    assert 5 <= n <= 20          # ~ (200 ms lead + 300 ms elapsed) / 40 ms, not all 75 frames
+
+
+def test_residual_echo_gate_blocks_echo_but_not_user():
+    """While the agent talks, its own voice leaking into the mic must not trigger barge-in."""
+    from concurrent.futures import ThreadPoolExecutor
+    from rtagent.audio.perception import AudioPerception
+    from rtagent.config import Settings
+    from rtagent.events import EventBus, SpeechStart
+
+    class AlwaysSpeech:                 # worst case: the VAD calls everything speech
+        def __call__(self, frame):
+            return 0.95
+
+    class NoASR:
+        def new_stream(self):
+            class S:
+                def accept(self, x): pass
+                def partial(self): return ""
+                def flush(self): return ""
+                def finalize(self): return ""
+                def invalidate(self): pass
+            return S()
+
+    async def run(level_db: float) -> bool:
+        bus = EventBus()
+        q = bus.subscribe(SpeechStart)
+        ap = AudioPerception(Settings(), AlwaysSpeech(), NoASR(), bus, ThreadPoolExecutor(1))
+        rng = np.random.default_rng(0)
+        agent = (rng.standard_normal(16000) * 32768 * 10 ** (-17 / 20)).astype(np.int16)
+        ap.note_reference(agent)                        # agent voice at about -17 dBFS
+        ap.set_bargein_mode(True)
+        mic = rng.standard_normal(16000 // 2) * 32768 * 10 ** (level_db / 20)
+        ap.push(mic.astype("<i2").tobytes(), 0.0)
+        await asyncio.sleep(0.01)
+        ap.close()
+        return not q.empty()
+
+    assert asyncio.run(run(-47.0)) is False             # echo 30 dB below the agent: gated
+    assert asyncio.run(run(-26.0)) is True              # user speaking normally: barge-in

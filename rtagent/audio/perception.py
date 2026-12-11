@@ -1,0 +1,192 @@
+"""Audio perception worker: framing -> VAD -> endpointing -> streaming ASR.
+
+Runs inside the event loop because Silero costs ~0.2 ms per 32 ms frame; the ASR
+decoder runs on a dedicated single-thread executor (FIFO order is preserved, and
+it can never starve VAD).  All events for an utterance are emitted through one
+ordered publisher so that, e.g., ``pause`` is always observed before ``resume``.
+"""
+from __future__ import annotations
+
+import asyncio
+import time
+from bisect import bisect_right
+from collections import deque
+from concurrent.futures import Executor
+from typing import Any, Callable
+
+import numpy as np
+
+from ..asr import ASRStream, looks_incomplete
+from ..events import (EventBus, SpeechEnd, SpeechPause, SpeechResume, SpeechStart,
+                      Transcript)
+from .vad import FRAME_SAMPLES, VADParams, VADStateMachine
+
+
+class AudioPerception:
+    PARTIAL_EVERY_FRAMES = 5   # ~160 ms
+
+    def __init__(self, settings, vad, asr_engine, bus: EventBus, asr_executor: Executor):
+        self.s = settings
+        self.vad = vad
+        self.asr = asr_engine
+        self.bus = bus
+        self.exec = asr_executor
+        self.sr = settings.sample_rate
+        self.params = VADParams(
+            threshold=settings.vad_threshold,
+            neg_threshold=settings.vad_neg_threshold,
+            min_speech_ms=settings.vad_min_speech_ms,
+            provisional_silence_ms=settings.vad_provisional_silence_ms,
+            endpoint_silence_ms=settings.vad_endpoint_silence_ms,
+        )
+        self.sm = VADStateMachine(self.params, FRAME_SAMPLES, self.sr)
+        self._buf = np.zeros(0, dtype=np.float32)
+        self.samples = 0            # samples consumed by the VAD
+        self.received = 0           # samples received from the client
+        self._cap_idx: deque[int] = deque(maxlen=4096)
+        self._cap_ms: deque[float] = deque(maxlen=4096)
+        self._preroll: deque[np.ndarray] = deque(maxlen=max(1, settings.vad_preroll_ms // 32))
+        self.stream: ASRStream | None = None
+        self._utt_start_capture = 0.0
+        self._frames_in_utt = 0
+        self._last_partial = ""
+        self._ordered: asyncio.Queue = asyncio.Queue()
+        self._publisher = asyncio.create_task(self._publish_loop(), name="vad-publisher")
+        self.vad_us: deque[float] = deque(maxlen=2000)   # per-frame VAD cost (profiling)
+        self.bargein_mode = False
+        self.ref_rms = 0.0                                # loudness of the agent's own voice
+        m = getattr(settings, "bargein_echo_margin_db", 0.0)
+        self.echo_gain = 10 ** (m / 20) if m else 0.0
+        self.echo_checks = 0
+        self.echo_gated = 0
+
+    # ------------------------------------------------------------------ helpers
+    def capture_ms_at(self, sample: int) -> float:
+        """Client capture wall-clock (ms) of an audio-timeline sample index."""
+        if not self._cap_idx:
+            return time.time() * 1000.0
+        idx = list(self._cap_idx)
+        i = max(0, bisect_right(idx, sample) - 1)
+        return self._cap_ms[i] + (sample - idx[i]) * 1000.0 / self.sr
+
+    def set_bargein_mode(self, on: bool) -> None:
+        self.bargein_mode = on
+        self.params.min_speech_ms = self.s.bargein_min_speech_ms if on else self.s.vad_min_speech_ms
+
+    def note_reference(self, pcm16: np.ndarray) -> None:
+        """Agent audio about to be played: learn its loudness for the residual-echo gate."""
+        x = pcm16.astype(np.float32) / 32768.0
+        n = len(x) // FRAME_SAMPLES
+        if n == 0:
+            return
+        rms = np.sqrt((x[:n * FRAME_SAMPLES].reshape(n, FRAME_SAMPLES) ** 2).mean(1))
+        voiced = rms[rms > 1e-3]
+        if voiced.size:
+            self.ref_rms = max(self.ref_rms * 0.5, float(np.percentile(voiced, 90)))
+
+    def _echo_gated(self, frame: np.ndarray) -> bool:
+        """True if, while the agent talks, this frame is too quiet to be anything but its echo."""
+        if not (self.bargein_mode and self.echo_gain and self.ref_rms > 0) or self.sm.in_speech:
+            return False
+        self.echo_checks += 1
+        if float(np.sqrt((frame ** 2).mean())) < self.ref_rms * self.echo_gain:
+            self.echo_gated += 1
+            return True
+        return False
+
+    def _submit(self, fn: Callable, *args) -> asyncio.Future:
+        return asyncio.get_running_loop().run_in_executor(self.exec, fn, *args)
+
+    def _emit(self, ev: Any) -> None:
+        self._ordered.put_nowait(ev)
+
+    def _emit_after(self, fut: asyncio.Future, build: Callable[[Any], Any]) -> None:
+        self._ordered.put_nowait((fut, build))
+
+    async def _publish_loop(self) -> None:
+        while True:
+            item = await self._ordered.get()
+            if isinstance(item, tuple):
+                fut, build = item
+                try:
+                    res = await fut
+                except Exception:  # ASR failure must not kill the session
+                    res = ""
+                ev = build(res)
+                if ev is not None:
+                    self.bus.publish(ev)
+            else:
+                self.bus.publish(item)
+
+    def close(self) -> None:
+        self._publisher.cancel()
+
+    # ------------------------------------------------------------------ ingest
+    def push(self, pcm16: bytes | memoryview, capture_ms: float) -> None:
+        x = np.frombuffer(pcm16, dtype="<i2").astype(np.float32) / 32768.0
+        self._cap_idx.append(self.received)
+        self._cap_ms.append(capture_ms)
+        self.received += len(x)
+        self._buf = np.concatenate([self._buf, x]) if self._buf.size else x
+        while self._buf.size >= FRAME_SAMPLES:
+            frame, self._buf = self._buf[:FRAME_SAMPLES], self._buf[FRAME_SAMPLES:]
+            self._process_frame(frame)
+
+    def _process_frame(self, frame: np.ndarray) -> None:
+        start = self.samples
+        self.samples += FRAME_SAMPLES
+        t0 = time.perf_counter()
+        prob = self.vad(frame)            # always run: keeps the VAD's recurrent state continuous
+        self.vad_us.append((time.perf_counter() - t0) * 1e6)
+        if self._echo_gated(frame):
+            prob = 0.0
+        was_speech = self.sm.in_speech
+        events = self.sm.process(prob, start)
+        fed = False
+        for kind, sample in events:
+            if kind == "start":
+                self.stream = self.asr.new_stream()
+                self.params.endpoint_silence_ms = self.s.vad_endpoint_silence_ms
+                self._frames_in_utt = 0
+                self._last_partial = ""
+                self._utt_start_capture = self.capture_ms_at(sample)
+                pre = np.concatenate(list(self._preroll) + [frame])
+                self._submit(self.stream.accept, pre)
+                fed = True
+                self._emit(SpeechStart(sample=sample, capture_ms=self._utt_start_capture))
+            elif kind == "pause" and self.stream is not None:
+                cap = self.capture_ms_at(sample)
+                fut = self._submit(self.stream.flush)
+                self._emit_after(fut, lambda txt, s=sample, c=cap: SpeechPause(
+                    sample=s, capture_ms=c, transcript=txt))
+            elif kind == "resume":
+                if self.stream is not None:
+                    self._submit(self.stream.invalidate)
+                self._emit(SpeechResume(sample=sample))
+            elif kind == "end" and self.stream is not None:
+                detect = time.time() * 1000.0
+                t_det = time.perf_counter()
+                cap = self.capture_ms_at(sample)
+                fut = self._submit(self.stream.finalize)
+                start_cap = self._utt_start_capture
+                self._emit_after(fut, lambda txt, s=sample, c=cap, d=detect, t=t_det, sc=start_cap: SpeechEnd(
+                    sample=s, capture_ms=c, start_capture_ms=sc, transcript=txt, detect_ms=d,
+                    asr_ms=(time.perf_counter() - t) * 1000.0))
+                self.stream = None
+                self.params.endpoint_silence_ms = self.s.vad_endpoint_silence_ms
+        if self.sm.in_speech and was_speech and not fed and self.stream is not None:
+            self._submit(self.stream.accept, frame)
+            self._frames_in_utt += 1
+            if self._frames_in_utt % self.PARTIAL_EVERY_FRAMES == 0:
+                fut = self._submit(self.stream.partial)
+                self._emit_after(fut, self._on_partial)
+        self._preroll.append(frame)
+
+    def _on_partial(self, text: str):
+        # semantic endpointing: wait longer if the user is mid-phrase ("and the ...")
+        self.params.endpoint_silence_ms = (self.s.vad_endpoint_extended_ms if looks_incomplete(text)
+                                           else self.s.vad_endpoint_silence_ms)
+        if text and text != self._last_partial:
+            self._last_partial = text
+            return Transcript(text=text, final=False)
+        return None

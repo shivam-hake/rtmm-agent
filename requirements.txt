@@ -1,0 +1,14 @@
+# runtime
+fastapi>=0.115
+uvicorn[standard]>=0.30
+websockets>=13
+numpy>=1.26
+pillow>=10.3
+onnxruntime>=1.18
+sherpa-onnx>=1.12,<2        # 2.x removed the built-in espeak frontend used by Piper voices
+anthropic>=2.20             # Claude VLM backend (RTA_VLM=anthropic)
+httpx>=0.27                 # Ollama VLM backend (RTA_VLM=ollama)
+# benchmarks / tests / demo
+pytest>=8
+matplotlib>=3.8
+imageio-ffmpeg>=0.5         # bundled ffmpeg for scripts/record_demo.py

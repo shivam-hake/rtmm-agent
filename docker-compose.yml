@@ -1,0 +1,16 @@
+services:
+  agent:
+    build: .
+    image: rtmm-agent:latest
+    ports: ["8000:8000"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    volumes: ["./runs:/data/runs"]
+    restart: unless-stopped
+  # one-shot benchmark run inside the same image: docker compose run --rm bench
+  bench:
+    image: rtmm-agent:latest
+    profiles: ["bench"]
+    command: ["bash", "-c", "pytest && bash scripts/run_benchmarks.sh"]
+    volumes: ["./bench/results:/app/bench/results", "./docs:/app/docs", "./scripts:/app/scripts"]

@@ -1,0 +1,360 @@
+{
+ "profile": "ablation-energy-vad",
+ "env": {
+  "RTA_VAD_BACKEND": "energy"
+ },
+ "generated": "2026-12-11 22:53:33",
+ "machine": {
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.9",
+  "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+  "cores": 12
+ },
+ "args": {
+  "profile": "ablation-energy-vad",
+  "suites": "bargein,false_bargein",
+  "url": null,
+  "env": [
+   "RTA_VAD_BACKEND=energy"
+  ],
+  "turns": 30,
+  "turns_per_session": 5,
+  "trials": 15,
+  "false_trials": 6,
+  "fps": 5.0,
+  "seed": 0
+ },
+ "engines": {
+  "vad": "energy",
+  "asr": "moonshine-tiny",
+  "tts": "piper:vits-piper-en_US-amy-low",
+  "vlm": "grounded",
+  "tts_sample_rate": 16000
+ },
+ "bargein": {
+  "rows": [
+   {
+    "ok": true,
+    "gen": 1,
+    "talk_before_s": 1.78,
+    "question": "Stop. What color is the shape?",
+    "cancel_latency_ms": 95.3,
+    "detect_ms": 94.4,
+    "server_exec_ms": 1.0,
+    "followup_ttfab_ms": 282.7,
+    "followup_answer": "It's orange and purple. I see an orange square and a purple circle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 5,
+    "talk_before_s": 0.66,
+    "question": "Stop. What color is the shape?",
+    "cancel_latency_ms": 80.6,
+    "detect_ms": 79.5,
+    "server_exec_ms": 1.0,
+    "followup_ttfab_ms": 279.2,
+    "followup_answer": "It's orange and red and green. I see an orange circle, a red circle and a green triangle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 8,
+    "talk_before_s": 1.17,
+    "question": "Stop. What color is the shape?",
+    "cancel_latency_ms": 98.2,
+    "detect_ms": 97.2,
+    "server_exec_ms": 1.0,
+    "followup_ttfab_ms": 401.0,
+    "followup_answer": "It's red and orange and blue. I see a red circle, an orange square and a blue triangle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 12,
+    "talk_before_s": 1.95,
+    "question": "Stop. What color is the shape?",
+    "cancel_latency_ms": 110.3,
+    "detect_ms": 110.3,
+    "server_exec_ms": 0.0,
+    "followup_ttfab_ms": 221.5,
+    "followup_answer": "It's purple and orange and blue. I see a purple circle, an orange circle and a blue triangle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 16,
+    "talk_before_s": 1.42,
+    "question": "Wait, how many shapes are there?",
+    "cancel_latency_ms": 107.5,
+    "detect_ms": 106.5,
+    "server_exec_ms": 1.0,
+    "followup_ttfab_ms": 278.7,
+    "followup_answer": "I can see two shapes: a green circle and a red triangle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 20,
+    "talk_before_s": 1.31,
+    "question": "Stop. What color is the shape?",
+    "cancel_latency_ms": 101.7,
+    "detect_ms": 101.7,
+    "server_exec_ms": 0.0,
+    "followup_ttfab_ms": 424.0,
+    "followup_answer": "It's purple. I see a purple triangle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 24,
+    "talk_before_s": 0.8,
+    "question": "Wait, how many shapes are there?",
+    "cancel_latency_ms": 82.7,
+    "detect_ms": 82.7,
+    "server_exec_ms": 0.0,
+    "followup_ttfab_ms": 278.7,
+    "followup_answer": "I can see three shapes: an orange square, a blue circle and a yellow circle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 28,
+    "talk_before_s": 1.47,
+    "question": "Stop. What color is the shape?",
+    "cancel_latency_ms": 96.6,
+    "detect_ms": 96.6,
+    "server_exec_ms": 0.0,
+    "followup_ttfab_ms": 220.2,
+    "followup_answer": "It's blue. I see a blue square.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 32,
+    "talk_before_s": 1.98,
+    "question": "Wait, how many shapes are there?",
+    "cancel_latency_ms": 91.0,
+    "detect_ms": 91.0,
+    "server_exec_ms": 0.0,
+    "followup_ttfab_ms": 278.9,
+    "followup_answer": "I can see three shapes: a purple circle, an orange triangle and a red circle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 34,
+    "talk_before_s": 1.03,
+    "question": "Wait, how many shapes are there?",
+    "cancel_latency_ms": 70.4,
+    "detect_ms": 69.4,
+    "server_exec_ms": 1.0,
+    "followup_ttfab_ms": 259.6,
+    "followup_answer": "I can see one shape: a purple circle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 37,
+    "talk_before_s": 1.86,
+    "question": "Stop. What color is the shape?",
+    "cancel_latency_ms": 85.4,
+    "detect_ms": 85.4,
+    "server_exec_ms": 0.0,
+    "followup_ttfab_ms": 260.1,
+    "followup_answer": "It's red and blue and orange. I see a red triangle, a blue square and an orange circle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 41,
+    "talk_before_s": 1.26,
+    "question": "Wait, how many shapes are there?",
+    "cancel_latency_ms": 92.6,
+    "detect_ms": 91.6,
+    "server_exec_ms": 1.0,
+    "followup_ttfab_ms": 279.5,
+    "followup_answer": "I can see three shapes: a green circle, an orange triangle and a purple triangle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 45,
+    "talk_before_s": 1.1,
+    "question": "Stop. What color is the shape?",
+    "cancel_latency_ms": 78.1,
+    "detect_ms": 78.1,
+    "server_exec_ms": 0.0,
+    "followup_ttfab_ms": 282.0,
+    "followup_answer": "It's purple and red and yellow. I see a purple square, a red square and a yellow circle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 49,
+    "talk_before_s": 1.46,
+    "question": "Wait, how many shapes are there?",
+    "cancel_latency_ms": 81.1,
+    "detect_ms": 81.1,
+    "server_exec_ms": 0.0,
+    "followup_ttfab_ms": 252.7,
+    "followup_answer": "I can see two shapes: an orange triangle and a yellow triangle.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   },
+   {
+    "ok": true,
+    "gen": 52,
+    "talk_before_s": 1.95,
+    "question": "Stop. What color is the shape?",
+    "cancel_latency_ms": 102.1,
+    "detect_ms": 102.1,
+    "server_exec_ms": 0.0,
+    "followup_ttfab_ms": 285.1,
+    "followup_answer": "It's purple. I see a purple square.",
+    "followup_correct": true,
+    "stale_frames_after_cancel": 0
+   }
+  ],
+  "summary": {
+   "trials": 15,
+   "cancelled": 15,
+   "cancel_latency_ms": {
+    "n": 15,
+    "mean": 91.6,
+    "min": 70.4,
+    "max": 110.3,
+    "p50": 92.6,
+    "p90": 105.3,
+    "p95": 108.3,
+    "p99": 109.9
+   },
+   "under_150ms": 1.0,
+   "detect_ms": {
+    "n": 15,
+    "mean": 91.2,
+    "min": 69.4,
+    "max": 110.3,
+    "p50": 91.6,
+    "p90": 104.7,
+    "p95": 107.6,
+    "p99": 109.8
+   },
+   "server_exec_ms": {
+    "n": 15,
+    "mean": 0.4,
+    "min": 0.0,
+    "max": 1.0,
+    "p50": 0.0,
+    "p90": 1.0,
+    "p95": 1.0,
+    "p99": 1.0
+   },
+   "stale_frames_after_cancel": 0,
+   "followup_ttfab_ms": {
+    "n": 15,
+    "mean": 285.6,
+    "min": 220.2,
+    "max": 424.0,
+    "p50": 278.9,
+    "p90": 354.6,
+    "p95": 407.9,
+    "p99": 420.8
+   },
+   "followup_accuracy": 1.0
+  }
+ },
+ "false_bargein": {
+  "rows": [
+   {
+    "noise": "clicks",
+    "echo_db": null,
+    "false_cancel": false
+   },
+   {
+    "noise": "white",
+    "echo_db": null,
+    "false_cancel": false
+   },
+   {
+    "noise": "hum",
+    "echo_db": null,
+    "false_cancel": false
+   },
+   {
+    "noise": "clicks",
+    "echo_db": null,
+    "false_cancel": false
+   },
+   {
+    "noise": "white",
+    "echo_db": null,
+    "false_cancel": false
+   },
+   {
+    "noise": "hum",
+    "echo_db": null,
+    "false_cancel": false
+   },
+   {
+    "noise": "clicks",
+    "echo_db": -30.0,
+    "false_cancel": false
+   },
+   {
+    "noise": "white",
+    "echo_db": -30.0,
+    "false_cancel": false
+   },
+   {
+    "noise": "hum",
+    "echo_db": -30.0,
+    "false_cancel": false
+   },
+   {
+    "noise": "clicks",
+    "echo_db": -30.0,
+    "false_cancel": false
+   },
+   {
+    "noise": "white",
+    "echo_db": -30.0,
+    "false_cancel": false
+   },
+   {
+    "noise": "hum",
+    "echo_db": -30.0,
+    "false_cancel": false
+   }
+  ],
+  "summary": {
+   "trials": 12,
+   "false_cancel_rate": 0.0,
+   "clicks": {
+    "n": 4,
+    "false_cancels": 0
+   },
+   "hum": {
+    "n": 4,
+    "false_cancels": 0
+   },
+   "white": {
+    "n": 4,
+    "false_cancels": 0
+   }
+  }
+ }
+}
