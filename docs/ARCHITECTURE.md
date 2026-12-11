@@ -120,6 +120,11 @@ jitter stays well below the threshold. At answer time `VisualBuffer.select` buil
 3. MMR-diverse extra keyframes from the utterance window, until `max_frames` (3) or the token budget
    (1100 image tokens; Claude estimates tokens as w·h/750, frames are pre-encoded at 512 px).
 
+Before selection, `llm/intent.py` decides whether the turn needs the camera at all: questions
+about the conversation itself ("what did I ask you before?", "thanks") get no frames, but any
+word that could refer to the scene keeps them, so visual accuracy cannot drop. On hosted VLMs that
+charge ~300–1 800 tokens per image, this removes the image cost of those turns entirely.
+
 Frames are labelled in the prompt by time relative to the end of the user's speech, and images are
 sent only with the current turn: history keeps text plus a `[saw N camera frames]` note, so context
 grows by tens of tokens per turn rather than thousands.

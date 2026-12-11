@@ -302,3 +302,20 @@ def test_openai_compatible_vlm_speaks_on_long_rate_limit(monkeypatch):
     out = asyncio.run(run())
     assert "rate limited" in out and "7 seconds" in out and len(calls) == 1
     assert OpenAICompatVLM.retry_after({}, "try again in 450ms") == 0.45
+
+
+def test_needs_vision_is_conservative():
+    """Only clearly conversational turns drop camera frames; every visual question keeps them."""
+    from bench.scenarios import QUESTIONS
+    from rtagent.llm.intent import needs_vision
+
+    for kind, q in QUESTIONS.items():
+        assert needs_vision(q) == (kind != "memory"), (kind, q)
+    visual = ["What is it?", "What colour is it?", "Describe everything in detail.",
+              "What did you see before this?", "What am I holding?", "Is it bigger than before?",
+              "Wait, how many shapes are there?", "Say that again", "Can you read this?", ""]
+    for q in visual:
+        assert needs_vision(q), q
+    for q in ["What did I ask you before?", "What was my last question?", "Thanks!",
+              "What did you just say?", "How are you?", "hello"]:
+        assert not needs_vision(q), q

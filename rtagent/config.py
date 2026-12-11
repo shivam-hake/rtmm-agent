@@ -55,6 +55,7 @@ class Settings:
     vision_max_frames_per_turn: int = 3
     vision_token_budget: int = 1100
     vision_target_long_side: int = 512
+    vision_skip_nonvisual: bool = True    # no frames for conversation-only questions (llm/intent.py)
     vision_jpeg_quality: int = 80
     vision_lookback_s: float = 12.0
 

@@ -24,6 +24,7 @@ from .vad import FRAME_SAMPLES, VADParams, VADStateMachine
 
 class AudioPerception:
     PARTIAL_EVERY_FRAMES = 5   # ~160 ms
+    ECHO_TAIL_S = 0.3          # room reverberation after playback ends
 
     def __init__(self, settings, vad, asr_engine, bus: EventBus, asr_executor: Executor):
         self.s = settings
@@ -55,6 +56,7 @@ class AudioPerception:
         self.vad_us: deque[float] = deque(maxlen=2000)   # per-frame VAD cost (profiling)
         self.bargein_mode = False
         self.ref_rms = 0.0                                # loudness of the agent's own voice
+        self.ref_until = 0.0                              # monotonic time its playback ends
         m = getattr(settings, "bargein_echo_margin_db", 0.0)
         self.echo_gain = 10 ** (m / 20) if m else 0.0
         self.echo_checks = 0
@@ -83,10 +85,15 @@ class AudioPerception:
         voiced = rms[rms > 1e-3]
         if voiced.size:
             self.ref_rms = max(self.ref_rms * 0.5, float(np.percentile(voiced, 90)))
+        # echo can only exist while this audio plays: extend the playback window by its duration
+        now = time.monotonic()
+        self.ref_until = max(now, self.ref_until) + len(pcm16) / self.sr
 
     def _echo_gated(self, frame: np.ndarray) -> bool:
         """True if, while the agent talks, this frame is too quiet to be anything but its echo."""
         if not (self.bargein_mode and self.echo_gain and self.ref_rms > 0) or self.sm.in_speech:
+            return False
+        if time.monotonic() > self.ref_until + self.ECHO_TAIL_S:   # playback over: no echo left
             return False
         self.echo_checks += 1
         if float(np.sqrt((frame ** 2).mean())) < self.ref_rms * self.echo_gain:
@@ -157,8 +164,7 @@ class AudioPerception:
             elif kind == "pause" and self.stream is not None:
                 cap = self.capture_ms_at(sample)
                 fut = self._submit(self.stream.flush)
-                self._emit_after(fut, lambda txt, s=sample, c=cap: SpeechPause(
-                    sample=s, capture_ms=c, transcript=txt))
+                self._emit_after(fut, lambda txt, s=sample, c=cap: self._on_pause(txt, s, c))
             elif kind == "resume":
                 if self.stream is not None:
                     self._submit(self.stream.invalidate)
@@ -181,6 +187,14 @@ class AudioPerception:
                 fut = self._submit(self.stream.partial)
                 self._emit_after(fut, self._on_partial)
         self._preroll.append(frame)
+
+    def _on_pause(self, text: str, sample: int, cap: float) -> SpeechPause:
+        # the pause transcript covers the whole utterance, so it supersedes the last periodic
+        # partial (which can lag by up to ~160 ms and miss a short final word)
+        if self.sm.in_speech:
+            self.params.endpoint_silence_ms = (self.s.vad_endpoint_extended_ms if looks_incomplete(text)
+                                               else self.s.vad_endpoint_silence_ms)
+        return SpeechPause(sample=sample, capture_ms=cap, transcript=text)
 
     def _on_partial(self, text: str):
         # semantic endpointing: wait longer if the user is mid-phrase ("and the ...")

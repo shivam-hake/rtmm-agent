@@ -17,19 +17,19 @@ interrupt it.
 
 | Rubric item | Target | Measured | Notes |
 |---|---|---|---|
-| TTFAB, end of speech → first audio byte at client | < 500 ms | **p50 306 ms · p95 379 ms · max 417 ms**; 40/40 turns < 500 ms | real-time client, Silero + Moonshine + grounded VLM + Piper |
+| TTFAB, end of speech → first audio byte at client | < 500 ms | **p50 307 ms · p95 352 ms · max 381 ms**; 40/40 turns < 500 ms | real-time client, Silero + Moonshine + grounded VLM + Piper |
 | … with a hosted VLM's time to first token = 150 ms | < 500 ms | p50 416 ms · max 461 ms; 20/20 < 500 ms | `RTA_GROUNDED_TTFT_MS=150` |
 | … with time to first token = 300 ms | < 500 ms | p50 557 ms; 3/20 < 500 ms | the budget leaves ≈ 200 ms for the VLM |
 | … with a real hosted VLM (Groq free tier, `qwen/qwen3.8-27b`) | < 500 ms | p50 952 ms · max 1 682 ms; 10/10 answered, **90 %** correct | measured; Groq's 540–1 380 ms time to first token dominates |
 | … with a real local VLM (Ollama `moondream`, GTX 1650 Ti 4 GB) | < 500 ms | p50 4.1 s, max 7.2 s; 0/5 < 500 ms, 5/10 turns over the 10 s wait | measured; the GPU's 3.6–6.9 s time to first token dominates |
-| Barge-in: user speech onset → cancel at client | < 150 ms | **p50 105 ms · p95 128 ms · max 137 ms**; 20/20 < 150 ms | 0 stale audio frames after cancel; follow-up answered 20/20 |
+| Barge-in: user speech onset → cancel at client | < 150 ms | **p50 87 ms · p95 108 ms · max 115 ms**; 20/20 < 150 ms | 0 stale audio frames after cancel; follow-up answered 20/20 |
 | False barge-ins (loud clicks / noise / hum, ± agent echo) | 0 | **0 / 12** | residual-echo gate; it was 6/12 before the gate was added |
-| Visual-verbal accuracy | – | **95 %** (38/40); "before/after" and scene-change-mid-question 100 % | both misses: ASR heard "shape" as "sheep" and the agent recalled that faithfully |
+| Visual-verbal accuracy | – | **100 %** (40/40), incl. "what was before?", scene change mid-question and conversation memory | ASR word error rate 0 % on this run |
 | Visual buffer | – | keeps **6.8 %** of frames, **98.8 %** scene-change recall, **777** image tokens/turn vs 22 891 for all frames; "what was before?" 100 % vs 70 % for uniform 1 fps | |
 | VAD | – | Silero frame F1 0.92–0.94 from clean to 5 dB SNR pink noise; 0 premature end-of-turns | energy VAD collapses below 10 dB SNR |
 
 Speculation (starting the response at the 96 ms provisional pause) saves ~80 ms at p50 even when the
-VLM's time to first token is zero (386 → 306 ms). Full tables and charts:
+VLM's time to first token is zero (p50 386 ms without it, 307 ms with it). Full tables and charts:
 [docs/RESULTS.md](docs/RESULTS.md). Demo video: [demo/demo.mp4](demo/demo.mp4) (a scripted live
 session recorded through the real server, with the actual user and agent audio).
 

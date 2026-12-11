@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING
 
 from ..llm.providers import SYSTEM_PROMPT
 from .chunker import SpeechChunker
+from ..llm.intent import needs_vision
+from ..vision.keyframes import Selection
 
 if TYPE_CHECKING:  # pragma: no cover
     from ..session import Session
@@ -79,8 +81,11 @@ class Response:
         st = s.settings
         loop = asyncio.get_running_loop()
         try:
-            self.selection = sel = s.vision.buffer.select(
-                self.utt_start_ms, self.utt_end_ms, st.vision_max_frames_per_turn, st.vision_token_budget)
+            if st.vision_skip_nonvisual and not needs_vision(self.transcript):
+                self.selection = sel = Selection()     # e.g. "what did I ask you?": no frames needed
+            else:
+                self.selection = sel = s.vision.buffer.select(
+                    self.utt_start_ms, self.utt_end_ms, st.vision_max_frames_per_turn, st.vision_token_budget)
             self.mark("frames_selected")
             messages = s.memory.build(self.transcript, sel, self.utt_end_ms)
             text_q: asyncio.Queue[str | None] = asyncio.Queue()

@@ -25,8 +25,10 @@ SYSTEM_PROMPT = (
     "spell out symbols. The images are keyframes from the live video, oldest first, each "
     "labelled with how long before the end of the user's utterance it was captured; the last "
     "image is what the camera sees now. Ground visual answers in the images and say so when "
-    "something is not visible. If your previous reply ends with '[interrupted]', the user cut "
-    "you off at that point."
+    "something is not visible. The person on camera is the user you are talking to: address "
+    "them as 'you', never as 'he', 'she' or 'the person'. Some turns carry no images because "
+    "the question is about the conversation; answer those from the conversation. If your "
+    "previous reply ends with '[interrupted]', the user cut you off at that point."
 )
 
 
