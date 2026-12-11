@@ -45,13 +45,15 @@ def fig_ttfab(r: dict, name: str) -> str | None:
         return None
     vals = [x["ttfab_ms"] for x in rows]
     fig, ax = plt.subplots(figsize=(5.2, 2.6))
-    ax.hist(vals, bins=range(200, 700, 20), color=BLUE, edgecolor="white", linewidth=2)
-    ax.set_xlim(200, 700)
+    hi = max(700, int(max(vals)) + 100)
+    step = 20 if hi <= 1000 else 250
+    ax.hist(vals, bins=range(0 if hi > 1000 else 200, hi, step), color=BLUE, edgecolor="white", linewidth=2)
+    ax.set_xlim(0 if hi > 1000 else 200, hi)
     _ref(ax, x=500, label="500 ms target")
     ax.set_xlabel("TTFAB, end of user speech → first audio byte at client (ms)")
     ax.set_ylabel("turns")
     ax.yaxis.get_major_locator().set_params(integer=True)
-    ax.set_title(f"Client-measured TTFAB per turn ({name}, n={len(vals)})", loc="left", fontsize=10)
+    ax.set_title(f"Client TTFAB per turn — {name} (n={len(vals)})", loc="left", fontsize=9)
     out = IMG / f"ttfab_{name}.png"
     fig.tight_layout()
     fig.savefig(out)

@@ -74,6 +74,35 @@ False barge-in (loud non-speech bursts at -12 dBFS during playback; half the tri
 
 ![vision_tradeoff.png](img/vision_tradeoff.png)
 
+## Profile `ollama-moondream-gtx1650ti`
+
+*2026-12-11 23:57:26* · env `{'RTA_VLM': 'ollama', 'RTA_OLLAMA_MODEL': 'moondream'}` · engines `{'vad': 'silero', 'asr': 'moonshine-tiny', 'tts': 'piper:vits-piper-en_US-amy-low', 'vlm': 'ollama', 'tts_sample_rate': 16000}` · machine `Windows-10-10.0.26300-SP0`, 12 logical cores
+
+### Phase 3 - pipelined TTFAB and visual-verbal accuracy
+
+| turns | TTFAB p50 | p90 | p95 | max | < 500 ms | accuracy | ASR WER | speculative hit |
+|---|---|---|---|---|---|---|---|---|
+| 5/10 | 4108 | 7202 | 7209 | 7216 | 0% | 60.0% | 0.0% | 100% |
+
+Accuracy by question type: change_mid 100% (n=1), color 0% (n=1), memory 100% (n=1), what 50% (n=2)
+
+| server stage (ms) | p50 | p95 |
+|---|---|---|
+| server_ttfab_ms | 4068 | 7182 |
+| endpoint_wait_ms | 264 | 274 |
+| asr_finalize_ms | 0 | 1 |
+| pipeline_start_rel_end_ms | 159 | 167 |
+| llm_ttft_ms | 3650 | 6860 |
+| first_chunk_ms | 3714 | 6919 |
+| tts_first_ms | 147 | 183 |
+| image_tokens | 263 | 526 |
+| naive_image_tokens | 24600 | 25010 |
+| frames | 1 | 2 |
+
+![ttfab_ollama-moondream-gtx1650ti.png](img/ttfab_ollama-moondream-gtx1650ti.png)
+
+![breakdown_ollama-moondream-gtx1650ti.png](img/breakdown_ollama-moondream-gtx1650ti.png)
+
 ## Profile `vlm-ttft-150ms`
 
 *2026-12-11 22:45:42* · env `{'RTA_GROUNDED_TTFT_MS': '150'}` · engines `{'vad': 'silero', 'asr': 'moonshine-tiny', 'tts': 'piper:vits-piper-en_US-amy-low', 'vlm': 'grounded', 'tts_sample_rate': 16000}` · machine `Windows-10-10.0.26300-SP0`, 12 logical cores

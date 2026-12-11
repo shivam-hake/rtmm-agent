@@ -20,6 +20,7 @@ interrupt it.
 | TTFAB, end of speech → first audio byte at client | < 500 ms | **p50 306 ms · p95 379 ms · max 417 ms**; 40/40 turns < 500 ms | real-time client, Silero + Moonshine + grounded VLM + Piper |
 | … with a hosted VLM's time to first token = 150 ms | < 500 ms | p50 416 ms · max 461 ms; 20/20 < 500 ms | `RTA_GROUNDED_TTFT_MS=150` |
 | … with time to first token = 300 ms | < 500 ms | p50 557 ms; 3/20 < 500 ms | the budget leaves ≈ 200 ms for the VLM |
+| … with a real local VLM (Ollama `moondream`, GTX 1650 Ti 4 GB) | < 500 ms | p50 4.1 s, max 7.2 s; 0/5 < 500 ms, 5/10 turns over the 10 s wait | measured; the GPU's 3.6–6.9 s time to first token dominates |
 | Barge-in: user speech onset → cancel at client | < 150 ms | **p50 105 ms · p95 128 ms · max 137 ms**; 20/20 < 150 ms | 0 stale audio frames after cancel; follow-up answered 20/20 |
 | False barge-ins (loud clicks / noise / hum, ± agent echo) | 0 | **0 / 12** | residual-echo gate; it was 6/12 before the gate was added |
 | Visual-verbal accuracy | – | **95 %** (38/40); "before/after" and scene-change-mid-question 100 % | both misses: ASR heard "shape" as "sheep" and the agent recalled that faithfully |

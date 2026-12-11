@@ -181,8 +181,16 @@ once per process and shared across sessions.
   VLM, TTFAB ≈ 306 ms + (its time to first token − ~20 ms): the measured sweep shows p50 416 ms at
   150 ms TTFT and 557 ms at 300 ms. So sub-500 ms with a hosted model requires a TTFT of ≲ 200 ms
   (small image context, `effort: low`, prompt caching, fast mode) or a local VLM. The Claude and Ollama
-  backends are implemented on the same pipeline, but they were **not benchmarked here**: that needs
-  credentials and paid API calls, which were not used.
+  backends are implemented on the same pipeline. **Real local VLM, measured:** Ollama on the
+  development laptop's GTX 1650 Ti (4 GB). `qwen2.5vl:3b` answered 3/3 probe frames correctly but
+  only 12 of 37 layers fit in VRAM and it needed ~16 s to the first token. `moondream` (fully on
+  GPU) needed 3.3–6.9 s; end to end, the agent gave TTFAB p50 4.1 s, max 7.2 s, 3/5 correct, and
+  5 of 10 turns missed the benchmark's 10 s wait (profile `ollama-moondream-gtx1650ti` in
+  docs/RESULTS.md). The pipeline's own overhead stays ~300 ms, so the < 500 ms target with a real
+  VLM needs a model with ≲ 200 ms time to first token: a hosted model such as Claude
+  (`effort: low`, small image context) or a much faster GPU. Claude was not benchmarked because no
+  credentials were available. A small issue surfaced too: moondream sometimes repeats history
+  annotations (`[saw 1 camera frame]`) instead of answering.
 * **ASR is the main accuracy limit**: both graded misses were Moonshine-tiny hearing "shape" as
   "sheep"; the agent then faithfully recalled the misheard question. ASR WER over the run: 5.4 %.
 * **Echo**: the residual-echo gate assumes ≥ 20 dB echo return loss (browser AEC or a headset). On
@@ -192,5 +200,9 @@ once per process and shared across sessions.
   data-channel or QUIC transport could replace it without changing the pipeline.
 * **Docker**: the Dockerfile and compose file mirror the tested local setup but were not built on the
   development machine (Docker is not installed there).
-* Synthetic speech and video stand in for real users and webcams; the browser client
-  (`web/`) is the path for testing with real people, and it shows the same per-turn metrics live.
+* Synthetic speech and video stand in for real users and webcams. The browser client (`web/`) was
+  exercised end to end in an automated browser: it connects, takes typed questions, plays the agent's
+  streamed audio and shows per-turn metrics. That test caught and fixed a playback bug invisible to the
+  Python benchmark client (13-byte audio header → odd-offset `Int16Array`). The automated browser has
+  no camera or microphone, so live speech plus webcam in a real browser is still to be checked by a
+  person (`python -m rtagent`, open http://localhost:8000, use headphones).

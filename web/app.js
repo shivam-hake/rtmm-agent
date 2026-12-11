@@ -157,7 +157,8 @@ function onAudio(buf) {
     if (info && info.speech_end_ms) { st.ttfab.push(Date.now() - info.speech_end_ms); renderStats(); }
     pill("agent", "speaking", "ok");
   }
-  const pcm = new Int16Array(buf, 13);
+  // header is 13 bytes, so the PCM starts at an odd offset: copy before viewing as int16
+  const pcm = new Int16Array(buf.slice(13));
   const f = new Float32Array(pcm.length);
   for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768;
   st.playNode.port.postMessage({ type: "push", gen, samples: f }, [f.buffer]);
@@ -245,14 +246,22 @@ $("start").onclick = async () => {
   st.running = true;
   $("start").disabled = true;
   connect();
-  await startMedia();
-  pill("agent", "listening", "");
+  try {
+    await startMedia();
+    pill("agent", "listening", "");
+  } catch (err) {
+    // no camera/mic (permission denied, no device, insecure origin): typed questions still work
+    log("assistant", `Microphone/camera unavailable (${err.name}). Allow access and reload, ` +
+        "or type a question below.", "partial");
+    pill("agent", "text only", "warn");
+  }
 };
 $("fps").onchange = () => st.running && startVideo();
 $("reset").onclick = () => { send({ type: "reset" }); $("chat").innerHTML = ""; };
 $("textform").onsubmit = (e) => {
   e.preventDefault();
   const t = $("textin").value.trim(); if (!t) return;
-  log("user", t); send({ type: "text", text: t }); $("textin").value = "";
+  userDiv = log("user", t);   // the server echoes the final transcript into this bubble
+  send({ type: "text", text: t }); $("textin").value = "";
 };
 renderStats();

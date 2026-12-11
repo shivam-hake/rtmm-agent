@@ -1,0 +1,450 @@
+{
+ "profile": "ollama-moondream-gtx1650ti",
+ "env": {
+  "RTA_VLM": "ollama",
+  "RTA_OLLAMA_MODEL": "moondream"
+ },
+ "generated": "2026-12-11 23:57:26",
+ "machine": {
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.9",
+  "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+  "cores": 12
+ },
+ "args": {
+  "profile": "ollama-moondream-gtx1650ti",
+  "suites": "dialogue",
+  "url": null,
+  "env": [
+   "RTA_VLM=ollama",
+   "RTA_OLLAMA_MODEL=moondream"
+  ],
+  "turns": 10,
+  "turns_per_session": 5,
+  "trials": 20,
+  "false_trials": 6,
+  "fps": 5.0,
+  "seed": 0
+ },
+ "engines": {
+  "vad": "silero",
+  "asr": "moonshine-tiny",
+  "tts": "piper:vits-piper-en_US-amy-low",
+  "vlm": "ollama",
+  "tts_sample_rate": 16000
+ },
+ "dialogue": {
+  "rows": [
+   {
+    "kind": "what",
+    "question": "What do you see right now?",
+    "expected": [
+     "orange",
+     "square",
+     "purple",
+     "circle"
+    ],
+    "ok": true,
+    "gen": 1,
+    "ttfab_ms": 7181.4,
+    "answer": "\nThe image shows a gray background with two shapes, one orange and one purple, positioned in the center. The orange shape is slightly larger than the purple shape, creating a sense of balance in the composition. The image does not contain any text or additional objects, and the relative positions of the shapes remain constant.",
+    "correct": false,
+    "transcript": "What do you see right now?",
+    "wer": 0.0,
+    "server": {
+     "session": "cc56b76bdbad",
+     "turn": 1,
+     "gen": 1,
+     "transcript": "What do you see right now?",
+     "speculative": true,
+     "server_ttfab_ms": 7160.4,
+     "endpoint_wait_ms": 263.9,
+     "asr_finalize_ms": 0.2,
+     "pipeline_start_rel_end_ms": 159.0,
+     "llm_ttft_ms": 6830.4,
+     "first_chunk_ms": 6883.9,
+     "tts_first_ms": 87.1,
+     "gate_open_rel_end_ms": 264.9,
+     "frames": 2,
+     "image_tokens": 526,
+     "naive_image_tokens": 9020,
+     "select_ms": 0.26,
+     "clock_offset_ms": 0.5
+    },
+    "speech_ms": 1038,
+    "session_turn": 1
+   },
+   {
+    "kind": "memory",
+    "question": "What did I ask you before?",
+    "expected": [
+     "see"
+    ],
+    "ok": false,
+    "gen": 2,
+    "ttfab_ms": null,
+    "answer": "",
+    "correct": false,
+    "transcript": "What did I ask you before?",
+    "wer": 0.0,
+    "server": {},
+    "speech_ms": 1265,
+    "session_turn": 2
+   },
+   {
+    "kind": "what",
+    "question": "What do you see right now?",
+    "expected": [
+     "blue",
+     "square",
+     "purple",
+     "square"
+    ],
+    "ok": true,
+    "gen": 3,
+    "ttfab_ms": 4107.7,
+    "answer": "\nThe image shows two squares, one purple and one blue, placed side by side on a gray background. The purple square is slightly larger than the blue square, creating a sense of balance in the composition. The squares are positioned in such a way that they appear to be floating in the air, giving the impression that they are floating above the gray surface.",
+    "correct": true,
+    "transcript": "What do you see right now?",
+    "wer": 0.0,
+    "server": {
+     "session": "cc56b76bdbad",
+     "turn": 3,
+     "gen": 3,
+     "transcript": "What do you see right now?",
+     "speculative": true,
+     "server_ttfab_ms": 4067.7,
+     "endpoint_wait_ms": 266.3,
+     "asr_finalize_ms": 0.4,
+     "pipeline_start_rel_end_ms": 162.0,
+     "llm_ttft_ms": 3649.8,
+     "first_chunk_ms": 3713.5,
+     "tts_first_ms": 189.4,
+     "gate_open_rel_end_ms": 266.3,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 24600,
+     "select_ms": 0.37,
+     "clock_offset_ms": -0.5
+    },
+    "speech_ms": 1038,
+    "session_turn": 3
+   },
+   {
+    "kind": "color",
+    "question": "What color is the shape?",
+    "expected": [
+     "purple"
+    ],
+    "ok": true,
+    "gen": 5,
+    "ttfab_ms": 3832.2,
+    "answer": "urn",
+    "correct": false,
+    "transcript": "What color is the shape?",
+    "wer": 0.0,
+    "server": {
+     "session": "cc56b76bdbad",
+     "turn": 4,
+     "gen": 5,
+     "transcript": "What color is the shape?",
+     "speculative": true,
+     "server_ttfab_ms": 3820.8,
+     "endpoint_wait_ms": 276.4,
+     "asr_finalize_ms": 0.7,
+     "pipeline_start_rel_end_ms": 148.0,
+     "llm_ttft_ms": 3633.4,
+     "first_chunk_ms": 3643.3,
+     "tts_first_ms": 29.0,
+     "gate_open_rel_end_ms": 277.5,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 25010,
+     "select_ms": 0.2,
+     "clock_offset_ms": 0.5
+    },
+    "speech_ms": 1098,
+    "session_turn": 4
+   },
+   {
+    "kind": "shape",
+    "question": "What shape is this?",
+    "expected": [
+     "circle",
+     "square",
+     "triangle"
+    ],
+    "ok": false,
+    "gen": 6,
+    "ttfab_ms": null,
+    "answer": "",
+    "correct": false,
+    "transcript": "What shape is this?",
+    "wer": 0.0,
+    "server": {},
+    "speech_ms": 949,
+    "session_turn": 5
+   },
+   {
+    "kind": "count",
+    "question": "How many shapes do you see?",
+    "expected": [
+     "one"
+    ],
+    "ok": false,
+    "gen": 1,
+    "ttfab_ms": null,
+    "answer": "",
+    "correct": false,
+    "transcript": "How many shapes do you see?",
+    "wer": 0.0,
+    "server": {},
+    "speech_ms": 1372,
+    "session_turn": 1
+   },
+   {
+    "kind": "change_mid",
+    "question": "What do you see right now?",
+    "expected": [
+     "yellow",
+     "triangle",
+     "blue",
+     "circle"
+    ],
+    "ok": true,
+    "gen": 2,
+    "ttfab_ms": 7215.5,
+    "answer": "\nThe image shows a gray background with two shapes on it. The shapes are a blue circle and a yellow triangle. The circle is positioned on the left side of the image, while the triangle is on the right side. The shapes are not perfectly centered, but they are evenly spaced, creating a balanced composition.",
+    "correct": true,
+    "transcript": "What do you see right now?",
+    "wer": 0.0,
+    "server": {
+     "session": "f9c772468e8e",
+     "turn": 2,
+     "gen": 2,
+     "transcript": "What do you see right now?",
+     "speculative": true,
+     "server_ttfab_ms": 7188.0,
+     "endpoint_wait_ms": 251.2,
+     "asr_finalize_ms": 0.2,
+     "pipeline_start_rel_end_ms": 109.6,
+     "llm_ttft_ms": 6867.5,
+     "first_chunk_ms": 6927.9,
+     "tts_first_ms": 147.4,
+     "gate_open_rel_end_ms": 251.2,
+     "frames": 2,
+     "image_tokens": 526,
+     "naive_image_tokens": 24600,
+     "select_ms": 0.33,
+     "clock_offset_ms": -0.5
+    },
+    "speech_ms": 1038,
+    "session_turn": 2
+   },
+   {
+    "kind": "memory",
+    "question": "What did I ask you before?",
+    "expected": [
+     "see"
+    ],
+    "ok": false,
+    "gen": 3,
+    "ttfab_ms": null,
+    "answer": "",
+    "correct": false,
+    "transcript": "What did I ask you before?",
+    "wer": 0.0,
+    "server": {},
+    "speech_ms": 1265,
+    "session_turn": 3
+   },
+   {
+    "kind": "memory",
+    "question": "What did I ask you before?",
+    "expected": [],
+    "ok": false,
+    "gen": 4,
+    "ttfab_ms": null,
+    "answer": "",
+    "correct": true,
+    "transcript": "What did I ask you before?",
+    "wer": 0.0,
+    "server": {},
+    "speech_ms": 1265,
+    "session_turn": 4
+   },
+   {
+    "kind": "memory",
+    "question": "What did I ask you before?",
+    "expected": [],
+    "ok": true,
+    "gen": 5,
+    "ttfab_ms": 3986.3,
+    "answer": "\nWhat did I ask you before? [saw 1 camera frame]",
+    "correct": true,
+    "transcript": "What did I ask you before?",
+    "wer": 0.0,
+    "server": {
+     "session": "f9c772468e8e",
+     "turn": 5,
+     "gen": 5,
+     "transcript": "What did I ask you before?",
+     "speculative": true,
+     "server_ttfab_ms": 3950.5,
+     "endpoint_wait_ms": 256.9,
+     "asr_finalize_ms": 0.4,
+     "pipeline_start_rel_end_ms": 168.1,
+     "llm_ttft_ms": 3563.9,
+     "first_chunk_ms": 3618.4,
+     "tts_first_ms": 158.4,
+     "gate_open_rel_end_ms": 256.9,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 25010,
+     "select_ms": 4.37,
+     "clock_offset_ms": -0.5
+    },
+    "speech_ms": 1265,
+    "session_turn": 5
+   }
+  ],
+  "summary": {
+   "turns": 10,
+   "responded": 5,
+   "ttfab_ms": {
+    "n": 5,
+    "mean": 5264.6,
+    "min": 3832.2,
+    "max": 7215.5,
+    "p50": 4107.7,
+    "p90": 7201.9,
+    "p95": 7208.7,
+    "p99": 7214.1
+   },
+   "ttfab_under_500ms": 0.0,
+   "accuracy": 0.6,
+   "accuracy_by_kind": {
+    "change_mid": {
+     "acc": 1.0,
+     "n": 1
+    },
+    "color": {
+     "acc": 0.0,
+     "n": 1
+    },
+    "memory": {
+     "acc": 1.0,
+     "n": 1
+    },
+    "what": {
+     "acc": 0.5,
+     "n": 2
+    }
+   },
+   "asr_wer": 0.0,
+   "speculative_hit_rate": 1.0,
+   "server": {
+    "server_ttfab_ms": {
+     "n": 5,
+     "mean": 5237.5,
+     "min": 3820.8,
+     "max": 7188.0,
+     "p50": 4067.7,
+     "p90": 7177.0,
+     "p95": 7182.5,
+     "p99": 7186.9
+    },
+    "endpoint_wait_ms": {
+     "n": 5,
+     "mean": 262.9,
+     "min": 251.2,
+     "max": 276.4,
+     "p50": 263.9,
+     "p90": 272.4,
+     "p95": 274.4,
+     "p99": 276.0
+    },
+    "asr_finalize_ms": {
+     "n": 5,
+     "mean": 0.4,
+     "min": 0.2,
+     "max": 0.7,
+     "p50": 0.4,
+     "p90": 0.6,
+     "p95": 0.6,
+     "p99": 0.7
+    },
+    "pipeline_start_rel_end_ms": {
+     "n": 5,
+     "mean": 149.3,
+     "min": 109.6,
+     "max": 168.1,
+     "p50": 159.0,
+     "p90": 165.7,
+     "p95": 166.9,
+     "p99": 167.9
+    },
+    "llm_ttft_ms": {
+     "n": 5,
+     "mean": 4909.0,
+     "min": 3563.9,
+     "max": 6867.5,
+     "p50": 3649.8,
+     "p90": 6852.7,
+     "p95": 6860.1,
+     "p99": 6866.0
+    },
+    "first_chunk_ms": {
+     "n": 5,
+     "mean": 4957.4,
+     "min": 3618.4,
+     "max": 6927.9,
+     "p50": 3713.5,
+     "p90": 6910.3,
+     "p95": 6919.1,
+     "p99": 6926.1
+    },
+    "tts_first_ms": {
+     "n": 5,
+     "mean": 122.3,
+     "min": 29.0,
+     "max": 189.4,
+     "p50": 147.4,
+     "p90": 177.0,
+     "p95": 183.2,
+     "p99": 188.2
+    },
+    "image_tokens": {
+     "n": 5,
+     "mean": 368.2,
+     "min": 263.0,
+     "max": 526.0,
+     "p50": 263.0,
+     "p90": 526.0,
+     "p95": 526.0,
+     "p99": 526.0
+    },
+    "naive_image_tokens": {
+     "n": 5,
+     "mean": 21648.0,
+     "min": 9020.0,
+     "max": 25010.0,
+     "p50": 24600.0,
+     "p90": 25010.0,
+     "p95": 25010.0,
+     "p99": 25010.0
+    },
+    "frames": {
+     "n": 5,
+     "mean": 1.4,
+     "min": 1.0,
+     "max": 2.0,
+     "p50": 1.0,
+     "p90": 2.0,
+     "p95": 2.0,
+     "p99": 2.0
+    }
+   }
+  }
+ }
+}
