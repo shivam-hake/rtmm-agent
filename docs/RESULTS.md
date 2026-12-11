@@ -74,6 +74,43 @@ False barge-in (loud non-speech bursts at -12 dBFS during playback; half the tri
 
 ![vision_tradeoff.png](img/vision_tradeoff.png)
 
+## Profile `docker`
+
+*2026-12-12 01:09:21* · env `{}` · engines `–` · machine `Windows-10-10.0.26300-SP0`, 12 logical cores
+
+### Phase 3 - pipelined TTFAB and visual-verbal accuracy
+
+| turns | TTFAB p50 | p90 | p95 | max | < 500 ms | accuracy | ASR WER | speculative hit |
+|---|---|---|---|---|---|---|---|---|
+| 20/20 | 302 | 343 | 354 | 358 | 100% | 100.0% | 2.0% | 100% |
+
+Accuracy by question type: change_mid 100% (n=3), color 100% (n=4), count 100% (n=3), memory 100% (n=5), shape 100% (n=3), what 100% (n=2)
+
+| server stage (ms) | p50 | p95 |
+|---|---|---|
+| server_ttfab_ms | 279 | 314 |
+| endpoint_wait_ms | 268 | 274 |
+| asr_finalize_ms | 0 | 1 |
+| pipeline_start_rel_end_ms | 147 | 165 |
+| llm_ttft_ms | 4 | 6 |
+| first_chunk_ms | 53 | 55 |
+| tts_first_ms | 68 | 104 |
+| image_tokens | 526 | 789 |
+| naive_image_tokens | 24600 | 25010 |
+| frames | 2 | 3 |
+
+![ttfab_docker.png](img/ttfab_docker.png)
+
+![breakdown_docker.png](img/breakdown_docker.png)
+
+### Phase 4 - barge-in
+
+| trials | cancelled | onset→cancel p50 | p95 | max | < 150 ms | VAD detect p50 | server exec p50 | stale frames | follow-up acc | follow-up TTFAB p50 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 20 | 20 | 97 | 114 | 115 | 100% | 95 | 1.8 | 0 | 100% | 297 |
+
+![bargein_docker.png](img/bargein_docker.png)
+
 ## Profile `groq-qwen3.8-27b`
 
 *2026-12-12 00:13:28* · env `{'RTA_VLM': 'groq', 'RTA_OPENAI_MODEL': 'qwen/qwen3.8-27b', 'RTA_VISION_MAX_FRAMES_PER_TURN': '2'}` · engines `{'vad': 'silero', 'asr': 'moonshine-tiny', 'tts': 'piper:vits-piper-en_US-amy-low', 'vlm': 'groq', 'tts_sample_rate': 16000}` · machine `Windows-10-10.0.26300-SP0`, 12 logical cores

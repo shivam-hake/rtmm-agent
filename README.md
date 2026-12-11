@@ -194,5 +194,8 @@ docs/               architecture, protocol, results (+ charts)
   WebRTC/QUIC transport could replace it without touching the pipeline.
 * Echo cancellation relies on the browser's AEC; with open speakers and no AEC, the agent's own
   voice can trigger barge-in (the `false_bargein` suite includes an attenuated echo case).
-* The Docker image has not been built on the development machine (no Docker there); the
-  Dockerfile mirrors the tested local setup.
+* Docker (verified on Docker Desktop 29.10 / WSL 2): the image builds (1.6 GB, models baked in),
+  all tests pass inside it, the health check turns healthy, and on a warmed-up container the agent
+  matches native latency: TTFAB p50 302 ms / max 358 ms (20/20 < 500 ms), barge-in p50 97 ms /
+  max 115 ms (20/20 < 150 ms). The first turns after a container start are slower (up to ~1.3 s)
+  while the runtimes warm up in the VM.

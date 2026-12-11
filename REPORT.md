@@ -203,8 +203,13 @@ once per process and shared across sessions.
 * **Transport**: WebSocket/TCP, not WebRTC: no packet-loss concealment; on lossy networks head-of-line
   blocking adds latency. The protocol carries sequence numbers and capture timestamps, so a WebRTC
   data-channel or QUIC transport could replace it without changing the pipeline.
-* **Docker**: the Dockerfile and compose file mirror the tested local setup but were not built on the
-  development machine (Docker is not installed there).
+* **Docker**: built and tested with Docker Desktop 29.10 on WSL 2 (profile `docker` in
+  docs/RESULTS.md, benchmarked from the host through the published port). All tests pass inside the
+  image; warmed-up latency matches native (TTFAB p50 302 ms, max 358 ms; barge-in p50 97 ms, max
+  115 ms; 100 % accuracy over 20 turns). Immediately after a container start, the first ~10 turns
+  showed occasional 200–900 ms stalls in TTS/ASR (TTFAB up to 1.3 s, one barge-in at 154 ms) while
+  ONNX runtimes warmed up inside the Docker Desktop VM. Warming every engine at startup (not only TTS
+  and the VLM) would remove this; it is a known follow-up.
 * Synthetic speech and video stand in for real users and webcams. The browser client (`web/`) was
   exercised end to end in an automated browser: it connects, takes typed questions, plays the agent's
   streamed audio and shows per-turn metrics. That test caught and fixed a playback bug invisible to the
