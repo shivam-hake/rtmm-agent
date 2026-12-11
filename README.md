@@ -87,8 +87,10 @@ Only the selected frames (≤3, ≤1100 image tokens) are sent with each turn.
 $env:GROQ_API_KEY = "<key from console.groq.com>"; $env:RTA_VLM = "groq"; .\.venv\Scripts\python.exe -m rtagent
 ```
 
-The free tier allows ~7 000 input tokens per minute (about three camera frames), so set
-`RTA_VISION_MAX_FRAMES_PER_TURN=1` or `2` for conversation. `RTA_VLM=openai` with
+The free tier allows ~7 000 input tokens per minute and charges a fixed ~1 800 tokens per image
+whatever its resolution, so expect about three camera questions per minute. Use
+`RTA_VISION_MAX_FRAMES_PER_TURN=1` and `RTA_SPECULATIVE=0` (a discarded speculative request still
+costs tokens). When the limit is hit, the agent retries waits ≤ 2.5 s and otherwise says how long to wait. `RTA_VLM=openai` with
 `RTA_OPENAI_BASE_URL` / `RTA_OPENAI_MODEL` targets any other compatible service.
 
 ### Use a local open-weights VLM

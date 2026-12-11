@@ -278,3 +278,27 @@ def test_openai_compatible_vlm_streams_and_sends_images(monkeypatch):
     user = seen["body"]["messages"][1]["content"]
     assert user[0] == {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,QUJD"}}
     assert seen["body"]["stream"] is True and seen["auth"] == "Bearer test-key"
+
+
+def test_openai_compatible_vlm_speaks_on_long_rate_limit(monkeypatch):
+    """A 429 with a long wait must become a spoken sentence, not a raw error."""
+    import httpx
+    from rtagent.config import Settings
+    from rtagent.llm.providers import OpenAICompatVLM
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    calls = []
+
+    def handler(req):
+        calls.append(1)
+        return httpx.Response(429, text='{"error":{"message":"Please try again in 7.39s."}}')
+
+    vlm = OpenAICompatVLM(Settings(vlm="groq"))
+    vlm.http = httpx.AsyncClient(base_url="https://x", transport=httpx.MockTransport(handler))
+
+    async def run():
+        return "".join([t async for t in vlm.stream("sys", [{"role": "user", "content": "hi"}])])
+
+    out = asyncio.run(run())
+    assert "rate limited" in out and "7 seconds" in out and len(calls) == 1
+    assert OpenAICompatVLM.retry_after({}, "try again in 450ms") == 0.45

@@ -161,18 +161,45 @@ class OpenAICompatVLM:
     async def stream(self, system: str, messages: list[dict]) -> AsyncIterator[str]:
         body = {"model": self.s.openai_model, "messages": self.convert(system, messages),
                 "stream": True, "max_tokens": self.s.llm_max_tokens, "temperature": 0.3}
-        async with self.http.stream("POST", "/chat/completions", json=body) as r:
-            if r.status_code != 200:
-                raise RuntimeError(f"{self.name} HTTP {r.status_code}: {(await r.aread())[:300]!r}")
-            async for line in r.aiter_lines():
-                if not line.startswith("data:"):
-                    continue
-                data = line[5:].strip()
-                if data == "[DONE]":
-                    break
-                choices = json.loads(data).get("choices") or []
-                if choices and (t := (choices[0].get("delta") or {}).get("content")):
-                    yield t
+        for attempt in range(2):
+            async with self.http.stream("POST", "/chat/completions", json=body) as r:
+                if r.status_code == 429:
+                    # free tiers rate-limit by tokens/minute: wait briefly once, else say so out loud
+                    wait = self.retry_after(r.headers, (await r.aread()).decode("utf-8", "replace"))
+                    if attempt == 0 and wait <= 2.5:
+                        await asyncio.sleep(wait)
+                        continue
+                    yield (f"Sorry, the free model is rate limited right now. "
+                           f"Please ask again in about {max(1, round(wait))} seconds.")
+                    return
+                if r.status_code != 200:
+                    raise RuntimeError(f"{self.name} HTTP {r.status_code}: {(await r.aread())[:300]!r}")
+                async for chunk in self._sse(r):
+                    yield chunk
+                return
+
+    @staticmethod
+    def retry_after(headers, body: str) -> float:
+        """Seconds to wait from a 429: ``retry-after`` header, else the 'try again in Xs' hint."""
+        try:
+            return float(headers.get("retry-after"))
+        except (TypeError, ValueError):
+            m = re.search(r"try again in ([0-9.]+)(ms|s)", body)
+            if m:
+                return float(m.group(1)) / (1000 if m.group(2) == "ms" else 1)
+            return 10.0
+
+    @staticmethod
+    async def _sse(r) -> AsyncIterator[str]:
+        async for line in r.aiter_lines():
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                break
+            choices = json.loads(data).get("choices") or []
+            if choices and (t := (choices[0].get("delta") or {}).get("content")):
+                yield t
 
 
 class GroundedVLM:
