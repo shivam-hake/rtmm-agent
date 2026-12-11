@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import random
 import re
 
@@ -167,7 +168,8 @@ async def dialogue(url: str, voice, seed: int, turns: int, fps: float = 5.0) -> 
             row["session_turn"] = k + 1
             rows.append(row)
             prev_q = row["question"]
-            await asyncio.sleep(0.5)
+            # BENCH_TURN_GAP_S paces turns for rate-limited hosted APIs (e.g. Groq's free tier)
+            await asyncio.sleep(float(os.getenv("BENCH_TURN_GAP_S", "0.5")))
     return rows
 
 

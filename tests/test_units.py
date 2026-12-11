@@ -245,3 +245,36 @@ def test_residual_echo_gate_blocks_echo_but_not_user():
 
     assert asyncio.run(run(-47.0)) is False             # echo 30 dB below the agent: gated
     assert asyncio.run(run(-26.0)) is True              # user speaking normally: barge-in
+
+
+def test_openai_compatible_vlm_streams_and_sends_images(monkeypatch):
+    """Groq/OpenAI-compatible backend: images become data URLs, SSE deltas stream out in order."""
+    import httpx
+    from rtagent.config import Settings
+    from rtagent.llm.providers import OpenAICompatVLM
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    seen = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen["auth"] = req.headers["authorization"]
+        seen["body"] = json.loads(req.content)
+        sse = "".join(f'data: {json.dumps({"choices": [{"delta": {"content": t}}]})}\n\n'
+                      for t in ["I see ", "a red ", "circle."]) + "data: [DONE]\n\n"
+        return httpx.Response(200, text=sse, headers={"content-type": "text/event-stream"})
+
+    vlm = OpenAICompatVLM(Settings(vlm="groq"))
+    vlm.http = httpx.AsyncClient(base_url="https://api.groq.com/openai/v1",
+                                 transport=httpx.MockTransport(handler),
+                                 headers={"Authorization": "Bearer test-key"})
+    msgs = [{"role": "user", "content": [
+        {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"}},
+        {"type": "text", "text": "What do you see?"}]}]
+
+    async def run():
+        return [t async for t in vlm.stream("sys", msgs)]
+
+    assert "".join(asyncio.run(run())) == "I see a red circle."
+    user = seen["body"]["messages"][1]["content"]
+    assert user[0] == {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,QUJD"}}
+    assert seen["body"]["stream"] is True and seen["auth"] == "Bearer test-key"

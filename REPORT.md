@@ -189,7 +189,12 @@ once per process and shared across sessions.
   docs/RESULTS.md). The pipeline's own overhead stays ~300 ms, so the < 500 ms target with a real
   VLM needs a model with ≲ 200 ms time to first token: a hosted model such as Claude
   (`effort: low`, small image context) or a much faster GPU. Claude was not benchmarked because no
-  credentials were available. A small issue surfaced too: moondream sometimes repeats history
+  credentials were available. **Real hosted VLM, measured:** Groq's free tier with
+  `qwen/qwen3.8-27b` (profile `groq-qwen3.8-27b`, 10 turns paced 30 s apart for the free-tier rate
+  limit, ≤ 2 frames per turn): 10/10 answered, 90 % correct, TTFAB p50 952 ms, max 1 682 ms, of which
+  Groq's time to first token was 540–1 380 ms. The pipeline's ~300 ms is unchanged, which confirms
+  the sensitivity sweep: the remaining gap to 500 ms is the model's time to first token, not the
+  agent. A small issue surfaced with moondream: moondream sometimes repeats history
   annotations (`[saw 1 camera frame]`) instead of answering.
 * **ASR is the main accuracy limit**: both graded misses were Moonshine-tiny hearing "shape" as
   "sheep"; the agent then faithfully recalled the misheard question. ASR WER over the run: 5.4 %.

@@ -1,0 +1,555 @@
+{
+ "profile": "groq-qwen3.8-27b",
+ "env": {
+  "RTA_VLM": "groq",
+  "RTA_OPENAI_MODEL": "qwen/qwen3.8-27b",
+  "RTA_VISION_MAX_FRAMES_PER_TURN": "2"
+ },
+ "generated": "2026-12-12 00:13:28",
+ "machine": {
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.9",
+  "cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+  "cores": 12
+ },
+ "args": {
+  "profile": "groq-qwen3.8-27b",
+  "suites": "dialogue",
+  "url": null,
+  "env": [
+   "RTA_VLM=groq",
+   "RTA_OPENAI_MODEL=qwen/qwen3.8-27b",
+   "RTA_VISION_MAX_FRAMES_PER_TURN=2"
+  ],
+  "turns": 10,
+  "turns_per_session": 5,
+  "trials": 20,
+  "false_trials": 6,
+  "fps": 5.0,
+  "seed": 0
+ },
+ "engines": {
+  "vad": "silero",
+  "asr": "moonshine-tiny",
+  "tts": "piper:vits-piper-en_US-amy-low",
+  "vlm": "groq",
+  "tts_sample_rate": 16000
+ },
+ "dialogue": {
+  "rows": [
+   {
+    "kind": "what",
+    "question": "What do you see right now?",
+    "expected": [
+     "orange",
+     "square",
+     "purple",
+     "circle"
+    ],
+    "ok": true,
+    "gen": 1,
+    "ttfab_ms": 1179.9,
+    "answer": "I see two shapes now. There is an orange square and a purple circle sitting side by side on a gray background.",
+    "correct": true,
+    "transcript": "What do you see right now?",
+    "wer": 0.0,
+    "server": {
+     "session": "afd18624ab91",
+     "turn": 1,
+     "gen": 1,
+     "transcript": "What do you see right now?",
+     "speculative": true,
+     "server_ttfab_ms": 1157.2,
+     "endpoint_wait_ms": 267.8,
+     "asr_finalize_ms": 0.8,
+     "pipeline_start_rel_end_ms": 174.1,
+     "llm_ttft_ms": 890.0,
+     "first_chunk_ms": 898.6,
+     "tts_first_ms": 69.9,
+     "gate_open_rel_end_ms": 268.8,
+     "frames": 2,
+     "image_tokens": 526,
+     "naive_image_tokens": 9020,
+     "select_ms": 0.25,
+     "clock_offset_ms": 0.0
+    },
+    "speech_ms": 1055,
+    "session_turn": 1
+   },
+   {
+    "kind": "memory",
+    "question": "What did I ask you before?",
+    "expected": [
+     "see"
+    ],
+    "ok": true,
+    "gen": 2,
+    "ttfab_ms": 1003.0,
+    "answer": "You asked what I see.",
+    "correct": true,
+    "transcript": "What did I ask you before?",
+    "wer": 0.0,
+    "server": {
+     "session": "afd18624ab91",
+     "turn": 2,
+     "gen": 2,
+     "transcript": "What did I ask you before?",
+     "speculative": true,
+     "server_ttfab_ms": 975.7,
+     "endpoint_wait_ms": 273.2,
+     "asr_finalize_ms": 0.4,
+     "pipeline_start_rel_end_ms": 166.8,
+     "llm_ttft_ms": 702.4,
+     "first_chunk_ms": 737.4,
+     "tts_first_ms": 65.5,
+     "gate_open_rel_end_ms": 273.2,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 25010,
+     "select_ms": 4.7,
+     "clock_offset_ms": 0.5
+    },
+    "speech_ms": 1334,
+    "session_turn": 2
+   },
+   {
+    "kind": "what",
+    "question": "What do you see right now?",
+    "expected": [
+     "blue",
+     "square",
+     "purple",
+     "square"
+    ],
+    "ok": true,
+    "gen": 3,
+    "ttfab_ms": 1682.3,
+    "answer": "I see two squares now. There is a purple square on the left and a blue square on the right, both on a gray background.",
+    "correct": true,
+    "transcript": "What do you see right now?",
+    "wer": 0.0,
+    "server": {
+     "session": "afd18624ab91",
+     "turn": 3,
+     "gen": 3,
+     "transcript": "What do you see right now?",
+     "speculative": true,
+     "server_ttfab_ms": 1649.0,
+     "endpoint_wait_ms": 274.1,
+     "asr_finalize_ms": 0.3,
+     "pipeline_start_rel_end_ms": 157.9,
+     "llm_ttft_ms": 1381.6,
+     "first_chunk_ms": 1391.9,
+     "tts_first_ms": 98.1,
+     "gate_open_rel_end_ms": 275.1,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 25010,
+     "select_ms": 0.23,
+     "clock_offset_ms": -0.5
+    },
+    "speech_ms": 1055,
+    "session_turn": 3
+   },
+   {
+    "kind": "color",
+    "question": "What color is the shape?",
+    "expected": [
+     "purple"
+    ],
+    "ok": true,
+    "gen": 4,
+    "ttfab_ms": 790.2,
+    "answer": "It's purple. I see a purple triangle on the gray background.",
+    "correct": true,
+    "transcript": "What color is the shape?",
+    "wer": 0.0,
+    "server": {
+     "session": "afd18624ab91",
+     "turn": 4,
+     "gen": 4,
+     "transcript": "What color is the shape?",
+     "speculative": true,
+     "server_ttfab_ms": 822.8,
+     "endpoint_wait_ms": 274.6,
+     "asr_finalize_ms": 0.7,
+     "pipeline_start_rel_end_ms": 140.2,
+     "llm_ttft_ms": 607.6,
+     "first_chunk_ms": 628.7,
+     "tts_first_ms": 51.7,
+     "gate_open_rel_end_ms": 275.6,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 25010,
+     "select_ms": 0.22,
+     "clock_offset_ms": -0.4
+    },
+    "speech_ms": 1101,
+    "session_turn": 4
+   },
+   {
+    "kind": "shape",
+    "question": "What shape is this?",
+    "expected": [
+     "circle",
+     "square",
+     "triangle"
+    ],
+    "ok": true,
+    "gen": 5,
+    "ttfab_ms": 894.9,
+    "answer": "You're right, there are three. I see a purple square, an orange circle, and a green triangle in the current view.",
+    "correct": true,
+    "transcript": "But shape is this,",
+    "wer": 0.25,
+    "server": {
+     "session": "afd18624ab91",
+     "turn": 5,
+     "gen": 5,
+     "transcript": "But shape is this,",
+     "speculative": true,
+     "server_ttfab_ms": 849.6,
+     "endpoint_wait_ms": 268.3,
+     "asr_finalize_ms": 0.4,
+     "pipeline_start_rel_end_ms": 137.1,
+     "llm_ttft_ms": 611.3,
+     "first_chunk_ms": 623.6,
+     "tts_first_ms": 87.0,
+     "gate_open_rel_end_ms": 268.3,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 25010,
+     "select_ms": 0.38,
+     "clock_offset_ms": 0.1
+    },
+    "speech_ms": 912,
+    "session_turn": 5
+   },
+   {
+    "kind": "count",
+    "question": "How many shapes do you see?",
+    "expected": [
+     "one"
+    ],
+    "ok": true,
+    "gen": 1,
+    "ttfab_ms": 1061.8,
+    "answer": "Two shapes. I see a blue circle in the earlier frame and a red square in the current view.",
+    "correct": false,
+    "transcript": "How many shapes do you see?",
+    "wer": 0.0,
+    "server": {
+     "session": "46870fb33272",
+     "turn": 1,
+     "gen": 1,
+     "transcript": "How many shapes do you see?",
+     "speculative": true,
+     "server_ttfab_ms": 1043.0,
+     "endpoint_wait_ms": 273.8,
+     "asr_finalize_ms": 0.4,
+     "pipeline_start_rel_end_ms": 150.3,
+     "llm_ttft_ms": 839.1,
+     "first_chunk_ms": 853.7,
+     "tts_first_ms": 37.7,
+     "gate_open_rel_end_ms": 273.8,
+     "frames": 2,
+     "image_tokens": 526,
+     "naive_image_tokens": 9020,
+     "select_ms": 0.27,
+     "clock_offset_ms": 0.0
+    },
+    "speech_ms": 1370,
+    "session_turn": 1
+   },
+   {
+    "kind": "change_mid",
+    "question": "What do you see right now?",
+    "expected": [
+     "yellow",
+     "triangle",
+     "blue",
+     "circle"
+    ],
+    "ok": true,
+    "gen": 2,
+    "ttfab_ms": 1018.8,
+    "answer": "Two shapes right now. I see a blue circle on the left and a yellow triangle on the right in the current view.",
+    "correct": true,
+    "transcript": "What do you see right now?",
+    "wer": 0.0,
+    "server": {
+     "session": "46870fb33272",
+     "turn": 2,
+     "gen": 2,
+     "transcript": "What do you see right now?",
+     "speculative": true,
+     "server_ttfab_ms": 996.6,
+     "endpoint_wait_ms": 268.0,
+     "asr_finalize_ms": 0.3,
+     "pipeline_start_rel_end_ms": 174.4,
+     "llm_ttft_ms": 728.7,
+     "first_chunk_ms": 736.7,
+     "tts_first_ms": 83.3,
+     "gate_open_rel_end_ms": 268.0,
+     "frames": 2,
+     "image_tokens": 526,
+     "naive_image_tokens": 24600,
+     "select_ms": 0.76,
+     "clock_offset_ms": 0.5
+    },
+    "speech_ms": 1055,
+    "session_turn": 2
+   },
+   {
+    "kind": "memory",
+    "question": "What did I ask you before?",
+    "expected": [
+     "see"
+    ],
+    "ok": true,
+    "gen": 3,
+    "ttfab_ms": 900.8,
+    "answer": "You asked about the shapes. Specifically, you asked how many shapes I see and what I see right now.",
+    "correct": true,
+    "transcript": "What did I ask you before?",
+    "wer": 0.0,
+    "server": {
+     "session": "46870fb33272",
+     "turn": 3,
+     "gen": 3,
+     "transcript": "What did I ask you before?",
+     "speculative": true,
+     "server_ttfab_ms": 893.5,
+     "endpoint_wait_ms": 246.7,
+     "asr_finalize_ms": 0.3,
+     "pipeline_start_rel_end_ms": 147.7,
+     "llm_ttft_ms": 628.4,
+     "first_chunk_ms": 662.8,
+     "tts_first_ms": 77.3,
+     "gate_open_rel_end_ms": 246.7,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 25010,
+     "select_ms": 4.21,
+     "clock_offset_ms": 0.5
+    },
+    "speech_ms": 1334,
+    "session_turn": 3
+   },
+   {
+    "kind": "memory",
+    "question": "What did I ask you before?",
+    "expected": [],
+    "ok": true,
+    "gen": 4,
+    "ttfab_ms": 839.7,
+    "answer": "You asked about the shapes. Specifically, you asked how many shapes I see and what I see right now.",
+    "correct": true,
+    "transcript": "What did I ask you before?",
+    "wer": 0.0,
+    "server": {
+     "session": "46870fb33272",
+     "turn": 4,
+     "gen": 4,
+     "transcript": "What did I ask you before?",
+     "speculative": true,
+     "server_ttfab_ms": 813.4,
+     "endpoint_wait_ms": 262.7,
+     "asr_finalize_ms": 0.3,
+     "pipeline_start_rel_end_ms": 155.5,
+     "llm_ttft_ms": 537.1,
+     "first_chunk_ms": 571.5,
+     "tts_first_ms": 79.9,
+     "gate_open_rel_end_ms": 262.7,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 25010,
+     "select_ms": 5.06,
+     "clock_offset_ms": -0.5
+    },
+    "speech_ms": 1334,
+    "session_turn": 4
+   },
+   {
+    "kind": "memory",
+    "question": "What did I ask you before?",
+    "expected": [],
+    "ok": true,
+    "gen": 5,
+    "ttfab_ms": 866.9,
+    "answer": "You asked about the shapes. Specifically, you asked how many shapes I see and what I see right now.",
+    "correct": true,
+    "transcript": "What did I ask you before?",
+    "wer": 0.0,
+    "server": {
+     "session": "46870fb33272",
+     "turn": 5,
+     "gen": 5,
+     "transcript": "What did I ask you before?",
+     "speculative": true,
+     "server_ttfab_ms": 848.7,
+     "endpoint_wait_ms": 274.8,
+     "asr_finalize_ms": 0.6,
+     "pipeline_start_rel_end_ms": 160.5,
+     "llm_ttft_ms": 580.9,
+     "first_chunk_ms": 589.7,
+     "tts_first_ms": 91.4,
+     "gate_open_rel_end_ms": 274.8,
+     "frames": 1,
+     "image_tokens": 263,
+     "naive_image_tokens": 25010,
+     "select_ms": 4.57,
+     "clock_offset_ms": -0.5
+    },
+    "speech_ms": 1334,
+    "session_turn": 5
+   }
+  ],
+  "summary": {
+   "turns": 10,
+   "responded": 10,
+   "ttfab_ms": {
+    "n": 10,
+    "mean": 1023.8,
+    "min": 790.2,
+    "max": 1682.3,
+    "p50": 951.9,
+    "p90": 1230.1,
+    "p95": 1456.2,
+    "p99": 1637.1
+   },
+   "ttfab_under_500ms": 0.0,
+   "accuracy": 0.9,
+   "accuracy_by_kind": {
+    "change_mid": {
+     "acc": 1.0,
+     "n": 1
+    },
+    "color": {
+     "acc": 1.0,
+     "n": 1
+    },
+    "count": {
+     "acc": 0.0,
+     "n": 1
+    },
+    "memory": {
+     "acc": 1.0,
+     "n": 4
+    },
+    "shape": {
+     "acc": 1.0,
+     "n": 1
+    },
+    "what": {
+     "acc": 1.0,
+     "n": 2
+    }
+   },
+   "asr_wer": 0.025,
+   "speculative_hit_rate": 1.0,
+   "server": {
+    "server_ttfab_ms": {
+     "n": 10,
+     "mean": 1005.0,
+     "min": 813.4,
+     "max": 1649.0,
+     "p50": 934.6,
+     "p90": 1206.4,
+     "p95": 1427.7,
+     "p99": 1604.7
+    },
+    "endpoint_wait_ms": {
+     "n": 10,
+     "mean": 268.4,
+     "min": 246.7,
+     "max": 274.8,
+     "p50": 270.8,
+     "p90": 274.6,
+     "p95": 274.7,
+     "p99": 274.8
+    },
+    "asr_finalize_ms": {
+     "n": 10,
+     "mean": 0.5,
+     "min": 0.3,
+     "max": 0.8,
+     "p50": 0.4,
+     "p90": 0.7,
+     "p95": 0.8,
+     "p99": 0.8
+    },
+    "pipeline_start_rel_end_ms": {
+     "n": 10,
+     "mean": 156.4,
+     "min": 137.1,
+     "max": 174.4,
+     "p50": 156.7,
+     "p90": 174.1,
+     "p95": 174.3,
+     "p99": 174.4
+    },
+    "llm_ttft_ms": {
+     "n": 10,
+     "mean": 750.7,
+     "min": 537.1,
+     "max": 1381.6,
+     "p50": 665.4,
+     "p90": 939.2,
+     "p95": 1160.4,
+     "p99": 1337.4
+    },
+    "first_chunk_ms": {
+     "n": 10,
+     "mean": 769.5,
+     "min": 571.5,
+     "max": 1391.9,
+     "p50": 699.8,
+     "p90": 947.9,
+     "p95": 1169.9,
+     "p99": 1347.5
+    },
+    "tts_first_ms": {
+     "n": 10,
+     "mean": 74.2,
+     "min": 37.7,
+     "max": 98.1,
+     "p50": 78.6,
+     "p90": 92.1,
+     "p95": 95.1,
+     "p99": 97.5
+    },
+    "image_tokens": {
+     "n": 10,
+     "mean": 341.9,
+     "min": 263.0,
+     "max": 526.0,
+     "p50": 263.0,
+     "p90": 526.0,
+     "p95": 526.0,
+     "p99": 526.0
+    },
+    "naive_image_tokens": {
+     "n": 10,
+     "mean": 21771.0,
+     "min": 9020.0,
+     "max": 25010.0,
+     "p50": 25010.0,
+     "p90": 25010.0,
+     "p95": 25010.0,
+     "p99": 25010.0
+    },
+    "frames": {
+     "n": 10,
+     "mean": 1.3,
+     "min": 1.0,
+     "max": 2.0,
+     "p50": 1.0,
+     "p90": 2.0,
+     "p95": 2.0,
+     "p99": 2.0
+    }
+   }
+  }
+ }
+}

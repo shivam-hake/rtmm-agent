@@ -110,6 +110,71 @@ class OllamaVLM:
                         break
 
 
+class OpenAICompatVLM:
+    """Any OpenAI-compatible streaming chat API with image input (default: Groq's free tier).
+
+    Images are sent as base64 data URLs; tokens are read from the SSE stream as they arrive.
+    """
+
+    name = "openai-compat"
+
+    def __init__(self, s):
+        import os
+
+        import httpx
+
+        self.s = s
+        groq = "groq.com" in s.openai_base_url
+        key = (os.getenv("GROQ_API_KEY") if groq else None) or os.getenv("OPENAI_API_KEY")
+        if not key:
+            raise RuntimeError("set GROQ_API_KEY (free at console.groq.com) or OPENAI_API_KEY "
+                               f"for {s.openai_base_url}")
+        self.name = "groq" if groq else "openai-compat"
+        self.http = httpx.AsyncClient(base_url=s.openai_base_url.rstrip("/"), timeout=60,
+                                      headers={"Authorization": f"Bearer {key}"})
+
+    async def warmup(self) -> None:
+        try:   # opens the TLS connection so the first turn does not pay for the handshake
+            await self.http.get("/models")
+        except Exception as e:  # pragma: no cover
+            log.warning("openai-compatible warmup failed: %s", e)
+
+    @staticmethod
+    def convert(system: str, messages: list[dict]) -> list[dict]:
+        out = [{"role": "system", "content": system}]
+        for m in messages:
+            blocks = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]
+            parts = []
+            for b in blocks:
+                if b["type"] == "text":
+                    parts.append({"type": "text", "text": b["text"]})
+                elif b["type"] == "image":
+                    src = b["source"]
+                    url = f"data:{src.get('media_type', 'image/jpeg')};base64,{src['data']}"
+                    parts.append({"type": "image_url", "image_url": {"url": url}})
+            if all(p["type"] == "text" for p in parts):
+                out.append({"role": m["role"], "content": "\n".join(p["text"] for p in parts)})
+            else:
+                out.append({"role": m["role"], "content": parts})
+        return out
+
+    async def stream(self, system: str, messages: list[dict]) -> AsyncIterator[str]:
+        body = {"model": self.s.openai_model, "messages": self.convert(system, messages),
+                "stream": True, "max_tokens": self.s.llm_max_tokens, "temperature": 0.3}
+        async with self.http.stream("POST", "/chat/completions", json=body) as r:
+            if r.status_code != 200:
+                raise RuntimeError(f"{self.name} HTTP {r.status_code}: {(await r.aread())[:300]!r}")
+            async for line in r.aiter_lines():
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    break
+                choices = json.loads(data).get("choices") or []
+                if choices and (t := (choices[0].get("delta") or {}).get("content")):
+                    yield t
+
+
 class GroundedVLM:
     """Offline, deterministic VLM stand-in for reproducible benchmarks.
 
@@ -210,6 +275,8 @@ def load_vlm(s):
         return AnthropicVLM(s)
     if s.vlm == "ollama":
         return OllamaVLM(s)
+    if s.vlm in ("groq", "openai"):
+        return OpenAICompatVLM(s)
     if s.vlm == "grounded":
         return GroundedVLM(s)
     raise ValueError(f"unknown VLM backend {s.vlm!r}")

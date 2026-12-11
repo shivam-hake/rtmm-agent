@@ -60,7 +60,7 @@ class Settings:
 
     # ---------------------------------------------------------------- providers
     asr: str = "auto"                 # moonshine | zipformer | oracle | auto
-    vlm: str = "grounded"             # anthropic | ollama | grounded
+    vlm: str = "grounded"             # anthropic | groq | openai (any compatible API) | ollama | grounded
     tts: str = "auto"                 # piper | synth | auto
     tts_threads: int = 4
     models_dir: str = str(ROOT / "models")
@@ -72,6 +72,9 @@ class Settings:
     llm_max_tokens: int = 400
     ollama_host: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5vl:3b"
+    # OpenAI-compatible chat API (RTA_VLM=groq or openai). Key: GROQ_API_KEY / OPENAI_API_KEY
+    openai_base_url: str = "https://api.groq.com/openai/v1"
+    openai_model: str = "qwen/qwen3.8-27b"   # image-capable on Groq's free tier (Dec 2026)
 
     grounded_ttft_ms: float = 0.0     # optional injected TTFT for the offline grounded VLM
     grounded_token_ms: float = 12.0   # inter-token delay of the offline grounded VLM

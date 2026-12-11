@@ -20,6 +20,7 @@ interrupt it.
 | TTFAB, end of speech → first audio byte at client | < 500 ms | **p50 306 ms · p95 379 ms · max 417 ms**; 40/40 turns < 500 ms | real-time client, Silero + Moonshine + grounded VLM + Piper |
 | … with a hosted VLM's time to first token = 150 ms | < 500 ms | p50 416 ms · max 461 ms; 20/20 < 500 ms | `RTA_GROUNDED_TTFT_MS=150` |
 | … with time to first token = 300 ms | < 500 ms | p50 557 ms; 3/20 < 500 ms | the budget leaves ≈ 200 ms for the VLM |
+| … with a real hosted VLM (Groq free tier, `qwen/qwen3.8-27b`) | < 500 ms | p50 952 ms · max 1 682 ms; 10/10 answered, **90 %** correct | measured; Groq's 540–1 380 ms time to first token dominates |
 | … with a real local VLM (Ollama `moondream`, GTX 1650 Ti 4 GB) | < 500 ms | p50 4.1 s, max 7.2 s; 0/5 < 500 ms, 5/10 turns over the 10 s wait | measured; the GPU's 3.6–6.9 s time to first token dominates |
 | Barge-in: user speech onset → cancel at client | < 150 ms | **p50 105 ms · p95 128 ms · max 137 ms**; 20/20 < 150 ms | 0 stale audio frames after cancel; follow-up answered 20/20 |
 | False barge-ins (loud clicks / noise / hum, ± agent echo) | 0 | **0 / 12** | residual-echo gate; it was 6/12 before the gate was added |
@@ -79,6 +80,16 @@ for short spoken answers), prompt caching on the conversation prefix, and server
 fallbacks (`fallbacks: "default"`) so a declined request is retried on a fallback model instead of
 going silent. `RTA_ANTHROPIC_FAST=1` enables fast mode (higher output speed at premium pricing).
 Only the selected frames (≤3, ≤1100 image tokens) are sent with each turn.
+
+### Use Groq's free tier (or any OpenAI-compatible API)
+
+```powershell
+$env:GROQ_API_KEY = "<key from console.groq.com>"; $env:RTA_VLM = "groq"; .\.venv\Scripts\python.exe -m rtagent
+```
+
+The free tier allows ~7 000 input tokens per minute (about three camera frames), so set
+`RTA_VISION_MAX_FRAMES_PER_TURN=1` or `2` for conversation. `RTA_VLM=openai` with
+`RTA_OPENAI_BASE_URL` / `RTA_OPENAI_MODEL` targets any other compatible service.
 
 ### Use a local open-weights VLM
 
