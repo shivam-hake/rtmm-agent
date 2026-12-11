@@ -3,10 +3,11 @@
     silero_vad.onnx                                   Silero VAD (MIT)            ~2 MB
     sherpa-onnx-streaming-zipformer-en-20M-2023-02-17 streaming ASR (Apache-2.0)  ~120 MB archive
     sherpa-onnx-moonshine-tiny-en-int8                Moonshine ASR (MIT)         ~100 MB archive
+    sherpa-onnx-moonshine-base-en-int8                Moonshine base ASR (MIT)    ~250 MB archive, more accurate
     vits-piper-en_US-amy-low                          Piper TTS voice (MIT/CC)    ~60 MB archive
     vits-piper-en_US-lessac-medium                    benchmark "user" voice      ~60 MB archive
 
-Usage: python scripts/download_models.py [--models-dir models] [--only vad,moonshine,asr,tts,user]
+Usage: python scripts/download_models.py [--models-dir models] [--only vad,moonshine,moonshine-base,asr,tts,user]
 """
 from __future__ import annotations
 
@@ -27,6 +28,8 @@ MODELS = {
             "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17"),
     "moonshine": (f"{REL}/asr-models/sherpa-onnx-moonshine-tiny-en-int8.tar.bz2",
                   "sherpa-onnx-moonshine-tiny-en-int8"),
+    "moonshine-base": (f"{REL}/asr-models/sherpa-onnx-moonshine-base-en-int8.tar.bz2",
+                       "sherpa-onnx-moonshine-base-en-int8"),
     "tts": (f"{REL}/tts-models/vits-piper-en_US-amy-low.tar.bz2", "vits-piper-en_US-amy-low"),
     # second speaker, used only by the benchmark to simulate the *user's* voice
     "user": (f"{REL}/tts-models/vits-piper-en_US-lessac-medium.tar.bz2", "vits-piper-en_US-lessac-medium"),
@@ -49,7 +52,7 @@ def fetch(url: str, dest: Path) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--models-dir", default=str(ROOT / "models"))
-    ap.add_argument("--only", default="vad,moonshine,asr,tts,user")
+    ap.add_argument("--only", default="vad,moonshine,moonshine-base,asr,tts,user")
     a = ap.parse_args()
     out = Path(a.models_dir)
     out.mkdir(parents=True, exist_ok=True)

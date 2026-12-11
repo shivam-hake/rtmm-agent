@@ -319,3 +319,22 @@ def test_needs_vision_is_conservative():
     for q in ["What did I ask you before?", "What was my last question?", "Thanks!",
               "What did you just say?", "How are you?", "hello"]:
         assert not needs_vision(q), q
+
+
+def test_partial_after_pause_is_not_stale():
+    """After a provisional pause, partials must return the full pause transcript, not an older
+    throttled partial (a stale "what colour is the" would wrongly extend the endpoint)."""
+    from rtagent.asr import SegmentStream, looks_incomplete
+
+    class Fake:
+        sr = 16000
+        def transcribe(self, x):
+            return "What colour is the" if len(x) < 16000 * 1.5 else "What colour is the shape?"
+
+    st = SegmentStream(Fake())
+    st.accept(np.zeros(16000 * 1, np.float32))
+    assert looks_incomplete(st.partial())                      # mid-sentence partial
+    st.accept(np.zeros(int(16000 * 0.8), np.float32))
+    assert st.flush() == "What colour is the shape?"           # provisional pause
+    st.accept(np.zeros(1600, np.float32))
+    assert not looks_incomplete(st.partial())                  # no stale partial afterwards

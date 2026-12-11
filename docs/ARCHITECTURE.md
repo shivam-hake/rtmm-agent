@@ -134,7 +134,7 @@ grows by tens of tokens per turn rather than thousands.
 | Role | Default (offline, CPU) | Alternatives |
 |---|---|---|
 | VAD | Silero v5 (ONNX) | energy + spectral-flatness VAD (`RTA_VAD=energy`) |
-| ASR | Moonshine-tiny int8 (sherpa-onnx) | streaming Zipformer, oracle (benchmarks) |
+| ASR | Moonshine-base int8 (sherpa-onnx), run at the provisional pause | Moonshine-tiny (faster, less accurate on real voices), streaming Zipformer, oracle (benchmarks) |
 | VLM | `grounded` deterministic scene analyser (no network, TTFT configurable) | **Claude** (`anthropic`, streaming, prompt caching, effort low, optional fast mode, refusal fallbacks), **Ollama** (`ollama`, any local VLM) |
 | TTS | Piper `en_US-amy-low` 16 kHz (sherpa-onnx, 4 threads) | formant synthesiser fallback |
 

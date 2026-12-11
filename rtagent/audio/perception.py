@@ -8,7 +8,9 @@ ordered publisher so that, e.g., ``pause`` is always observed before ``resume``.
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
+from pathlib import Path
 from bisect import bisect_right
 from collections import deque
 from concurrent.futures import Executor
@@ -20,6 +22,9 @@ from ..asr import ASRStream, looks_incomplete
 from ..events import (EventBus, SpeechEnd, SpeechPause, SpeechResume, SpeechStart,
                       Transcript)
 from .vad import FRAME_SAMPLES, VADParams, VADStateMachine
+
+
+log = logging.getLogger(__name__)
 
 
 class AudioPerception:
@@ -52,6 +57,7 @@ class AudioPerception:
         self._frames_in_utt = 0
         self._last_partial = ""
         self._ordered: asyncio.Queue = asyncio.Queue()
+        self._utt_audio: list | None = None
         self._publisher = asyncio.create_task(self._publish_loop(), name="vad-publisher")
         self.vad_us: deque[float] = deque(maxlen=2000)   # per-frame VAD cost (profiling)
         self.bargein_mode = False
@@ -159,6 +165,7 @@ class AudioPerception:
                 self._utt_start_capture = self.capture_ms_at(sample)
                 pre = np.concatenate(list(self._preroll) + [frame])
                 self._submit(self.stream.accept, pre)
+                self._utt_audio = [pre] if self.s.dump_utterances else None
                 fed = True
                 self._emit(SpeechStart(sample=sample, capture_ms=self._utt_start_capture))
             elif kind == "pause" and self.stream is not None:
@@ -175,18 +182,39 @@ class AudioPerception:
                 cap = self.capture_ms_at(sample)
                 fut = self._submit(self.stream.finalize)
                 start_cap = self._utt_start_capture
-                self._emit_after(fut, lambda txt, s=sample, c=cap, d=detect, t=t_det, sc=start_cap: SpeechEnd(
-                    sample=s, capture_ms=c, start_capture_ms=sc, transcript=txt, detect_ms=d,
-                    asr_ms=(time.perf_counter() - t) * 1000.0))
+                audio = np.concatenate(self._utt_audio) if self._utt_audio else None
+                self._utt_audio = None
+                self._emit_after(fut, lambda txt, s=sample, c=cap, d=detect, t=t_det, sc=start_cap, a=audio:
+                                 self._on_end(txt, a, SpeechEnd(
+                                     sample=s, capture_ms=c, start_capture_ms=sc, transcript=txt, detect_ms=d,
+                                     asr_ms=(time.perf_counter() - t) * 1000.0)))
                 self.stream = None
                 self.params.endpoint_silence_ms = self.s.vad_endpoint_silence_ms
         if self.sm.in_speech and was_speech and not fed and self.stream is not None:
             self._submit(self.stream.accept, frame)
+            if self._utt_audio is not None:
+                self._utt_audio.append(frame)
             self._frames_in_utt += 1
             if self._frames_in_utt % self.PARTIAL_EVERY_FRAMES == 0:
                 fut = self._submit(self.stream.partial)
                 self._emit_after(fut, self._on_partial)
         self._preroll.append(frame)
+
+    def _on_end(self, text: str, audio, ev: SpeechEnd) -> SpeechEnd:
+        if audio is not None:      # RTA_DUMP_UTTERANCES=1: keep what the server heard, for debugging
+            import re
+            import wave
+            d = Path(self.s.runs_dir) / "utterances"
+            d.mkdir(parents=True, exist_ok=True)
+            pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2")
+            name = time.strftime("%H%M%S") + "_" + (re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "empty")
+            with wave.open(str(d / f"{name}.wav"), "wb") as w:
+                w.setnchannels(1), w.setsampwidth(2), w.setframerate(self.sr)
+                w.writeframes(pcm.tobytes())
+            rms = float(np.sqrt((audio ** 2).mean()))
+            log.info("utterance %s.wav  %.2fs  rms %.1f dBFS  peak %.1f dBFS  heard=%r", name, len(audio) / self.sr,
+                     20 * np.log10(rms + 1e-9), 20 * np.log10(np.abs(audio).max() + 1e-9), text)
+        return ev
 
     def _on_pause(self, text: str, sample: int, cap: float) -> SpeechPause:
         # the pause transcript covers the whole utterance, so it supersedes the last periodic

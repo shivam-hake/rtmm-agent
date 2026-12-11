@@ -65,6 +65,8 @@ class SegmentStream(ASRStream):
         return self.e.transcribe(np.concatenate(self.chunks)) if self.chunks else ""
 
     def partial(self) -> str:
+        if self.cache is not None:      # a pause transcript is newer than any throttled partial
+            return self.cache
         if self.n - self._partial_at >= self.PARTIAL_EVERY_S * self.e.sr:
             self._partial_at = self.n
             self._partial = self._run()
@@ -88,6 +90,7 @@ class MoonshineASR:
         import sherpa_onnx
 
         d = model_dir
+        self.name = "moonshine-base" if "base" in d.name else "moonshine-tiny"
         self.sr = sr
         self.rec = sherpa_onnx.OfflineRecognizer.from_moonshine(
             preprocessor=str(d / "preprocess.onnx"), encoder=str(d / "encode.int8.onnx"),
@@ -202,9 +205,12 @@ def find_sherpa_model(models_dir: Path) -> Path | None:
 
 def load_asr(kind: str, models_dir: str | Path):
     models_dir = Path(models_dir)
-    moon = models_dir / "sherpa-onnx-moonshine-tiny-en-int8"
-    if kind in ("moonshine", "auto") and (moon / "tokens.txt").exists():
-        return MoonshineASR(moon)
+    # base is markedly more accurate on real (accented, laptop-mic) speech for ~35 ms more,
+    # which is hidden behind the endpoint wait; tiny is the fallback
+    for name in ("sherpa-onnx-moonshine-base-en-int8", "sherpa-onnx-moonshine-tiny-en-int8"):
+        moon = models_dir / name
+        if kind in ("moonshine", "auto") and (moon / "tokens.txt").exists():
+            return MoonshineASR(moon)
     if kind == "moonshine":
         raise FileNotFoundError(f"{moon} missing - run scripts/download_models.py")
     if kind in ("sherpa", "zipformer", "auto"):

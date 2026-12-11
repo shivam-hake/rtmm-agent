@@ -38,12 +38,13 @@ class Settings:
     vad_provisional_silence_ms: int = 96    # speculative turn start (ASR + VLM + TTS begin here)
     vad_endpoint_silence_ms: int = 256      # commit end-of-utterance
     vad_endpoint_extended_ms: int = 640     # used when the partial transcript looks unfinished
-    vad_preroll_ms: int = 320
+    vad_preroll_ms: int = 640
     bargein_min_speech_ms: int = 64   # 2 frames: faster trigger while the agent is talking
     # Residual-echo gate (double-talk detector): while the agent is talking, a mic frame can only
     # count as user speech if it is louder than the agent's own voice level minus this margin.
     # -20 dB assumes >= 20 dB echo return loss (browser AEC / headset); 0 disables the gate.
     bargein_echo_margin_db: float = -20.0
+    dump_utterances: bool = False      # save every utterance the server heard to runs/utterances/*.wav
     speculative: bool = True
 
     # ---------------------------------------------------------------- vision
