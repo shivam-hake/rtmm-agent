@@ -111,6 +111,106 @@ Accuracy by question type: change_mid 100% (n=3), color 100% (n=4), count 100% (
 
 ![bargein_docker.png](img/bargein_docker.png)
 
+## Profile `emul-caption-ahead`
+
+*2026-12-15 00:33:40* · env `{'RTA_GROUNDED_TTFT_MS': '665', 'RTA_ANSWER_LLM': 'grounded', 'RTA_ANSWER_GROUNDED_TTFT_MS': '150'}` · engines `{'vad': 'silero', 'asr': 'moonshine-base', 'tts': 'piper:vits-piper-en_US-amy-low', 'vlm': 'grounded', 'answer': 'grounded-text', 'tts_sample_rate': 16000}` · machine `Windows-10-10.0.26300-SP0`, 12 logical cores
+
+### Phase 3 - pipelined TTFAB and visual-verbal accuracy
+
+| turns | TTFAB p50 | p90 | p95 | max | < 500 ms | accuracy | ASR WER | speculative hit |
+|---|---|---|---|---|---|---|---|---|
+| 20/20 | 441 | 926 | 954 | 968 | 80% | 100.0% | 2.7% | 100% |
+
+Accuracy by question type: change_mid 100% (n=3), color 100% (n=4), count 100% (n=3), memory 100% (n=5), shape 100% (n=3), what 100% (n=2)
+
+| answered by | turns | TTFAB p50 | max | accuracy |
+|---|---|---|---|---|
+| fast text model over background descriptions | 17 | 435 | 537 | 100% |
+| VLM with images (fallback) | 3 | 954 | 968 | 100% |
+
+| server stage (ms) | p50 | p95 |
+|---|---|---|
+| server_ttfab_ms | 408 | 914 |
+| endpoint_wait_ms | 266 | 275 |
+| asr_finalize_ms | 0 | 0 |
+| pipeline_start_rel_end_ms | 169 | 207 |
+| route_wait_ms | 0 | 0 |
+| llm_ttft_ms | 137 | 656 |
+| first_chunk_ms | 164 | 685 |
+| tts_first_ms | 74 | 115 |
+| image_tokens | 526 | 789 |
+| naive_image_tokens | 23165 | 25010 |
+| frames | 2 | 3 |
+
+![ttfab_emul-caption-ahead.png](img/ttfab_emul-caption-ahead.png)
+
+![breakdown_emul-caption-ahead.png](img/breakdown_emul-caption-ahead.png)
+
+## Profile `emul-vlm-665ms`
+
+*2026-12-15 00:26:04* · env `{'RTA_GROUNDED_TTFT_MS': '665'}` · engines `{'vad': 'silero', 'asr': 'moonshine-base', 'tts': 'piper:vits-piper-en_US-amy-low', 'vlm': 'grounded', 'answer': None, 'tts_sample_rate': 16000}` · machine `Windows-10-10.0.26300-SP0`, 12 logical cores
+
+### Phase 3 - pipelined TTFAB and visual-verbal accuracy
+
+| turns | TTFAB p50 | p90 | p95 | max | < 500 ms | accuracy | ASR WER | speculative hit |
+|---|---|---|---|---|---|---|---|---|
+| 20/20 | 976 | 1010 | 1013 | 1021 | 0% | 100.0% | 0.0% | 100% |
+
+Accuracy by question type: change_mid 100% (n=3), color 100% (n=4), count 100% (n=3), memory 100% (n=5), shape 100% (n=3), what 100% (n=2)
+
+| server stage (ms) | p50 | p95 |
+|---|---|---|
+| server_ttfab_ms | 942 | 977 |
+| endpoint_wait_ms | 265 | 278 |
+| asr_finalize_ms | 0 | 1 |
+| pipeline_start_rel_end_ms | 195 | 224 |
+| route_wait_ms | 0 | 1 |
+| llm_ttft_ms | 654 | 670 |
+| first_chunk_ms | 670 | 693 |
+| tts_first_ms | 75 | 98 |
+| image_tokens | 526 | 789 |
+| naive_image_tokens | 24190 | 25030 |
+| frames | 2 | 3 |
+
+![ttfab_emul-vlm-665ms.png](img/ttfab_emul-vlm-665ms.png)
+
+![breakdown_emul-vlm-665ms.png](img/breakdown_emul-vlm-665ms.png)
+
+## Profile `groq-caption-ahead`
+
+*2026-12-15 00:56:21* · env `{'RTA_VLM': 'groq', 'RTA_ANSWER_LLM': 'groq', 'RTA_ANSWER_MODEL': 'allam-2-7b', 'RTA_VISION_MAX_FRAMES_PER_TURN': '2'}` · engines `{'vad': 'silero', 'asr': 'moonshine-base', 'tts': 'piper:vits-piper-en_US-amy-low', 'vlm': 'groq', 'answer': 'groq:allam-2-7b', 'tts_sample_rate': 16000}` · machine `Windows-10-10.0.26300-SP0`, 12 logical cores
+
+### Phase 3 - pipelined TTFAB and visual-verbal accuracy
+
+| turns | TTFAB p50 | p90 | p95 | max | < 500 ms | accuracy | ASR WER | speculative hit |
+|---|---|---|---|---|---|---|---|---|
+| 20/20 | 595 | 685 | 736 | 746 | 0% | 75.0% | 3.3% | 100% |
+
+Accuracy by question type: change_mid 0% (n=3), color 50% (n=4), count 100% (n=3), memory 100% (n=5), shape 100% (n=3), what 100% (n=2)
+
+| answered by | turns | TTFAB p50 | max | accuracy |
+|---|---|---|---|---|
+| fast text model over background descriptions | 17 | 586 | 746 | 88% |
+| VLM with images (fallback) | 3 | 628 | 680 | 0% |
+
+| server stage (ms) | p50 | p95 |
+|---|---|---|
+| server_ttfab_ms | 563 | 673 |
+| endpoint_wait_ms | 266 | 274 |
+| asr_finalize_ms | 0 | 0 |
+| pipeline_start_rel_end_ms | 166 | 202 |
+| route_wait_ms | 0 | 1 |
+| llm_ttft_ms | 291 | 316 |
+| first_chunk_ms | 296 | 319 |
+| tts_first_ms | 97 | 168 |
+| image_tokens | 263 | 526 |
+| naive_image_tokens | 24600 | 25010 |
+| frames | 1 | 2 |
+
+![ttfab_groq-caption-ahead.png](img/ttfab_groq-caption-ahead.png)
+
+![breakdown_groq-caption-ahead.png](img/breakdown_groq-caption-ahead.png)
+
 ## Profile `groq-qwen3.8-27b`
 
 *2026-12-12 00:13:28* · env `{'RTA_VLM': 'groq', 'RTA_OPENAI_MODEL': 'qwen/qwen3.8-27b', 'RTA_VISION_MAX_FRAMES_PER_TURN': '2'}` · engines `{'vad': 'silero', 'asr': 'moonshine-tiny', 'tts': 'piper:vits-piper-en_US-amy-low', 'vlm': 'groq', 'tts_sample_rate': 16000}` · machine `Windows-10-10.0.26300-SP0`, 12 logical cores
@@ -139,6 +239,36 @@ Accuracy by question type: change_mid 100% (n=1), color 100% (n=1), count 0% (n=
 ![ttfab_groq-qwen3.8-27b.png](img/ttfab_groq-qwen3.8-27b.png)
 
 ![breakdown_groq-qwen3.8-27b.png](img/breakdown_groq-qwen3.8-27b.png)
+
+## Profile `groq-vision-only`
+
+*2026-12-15 00:50:12* · env `{'RTA_VLM': 'groq', 'RTA_VISION_MAX_FRAMES_PER_TURN': '2'}` · engines `{'vad': 'silero', 'asr': 'moonshine-base', 'tts': 'piper:vits-piper-en_US-amy-low', 'vlm': 'groq', 'answer': None, 'tts_sample_rate': 16000}` · machine `Windows-10-10.0.26300-SP0`, 12 logical cores
+
+### Phase 3 - pipelined TTFAB and visual-verbal accuracy
+
+| turns | TTFAB p50 | p90 | p95 | max | < 500 ms | accuracy | ASR WER | speculative hit |
+|---|---|---|---|---|---|---|---|---|
+| 10/10 | 789 | 1404 | 1438 | 1472 | 0% | 70.0% | 2.0% | 100% |
+
+Accuracy by question type: change_mid 0% (n=1), color 100% (n=1), count 0% (n=1), memory 75% (n=4), shape 100% (n=1), what 100% (n=2)
+
+| server stage (ms) | p50 | p95 |
+|---|---|---|
+| server_ttfab_ms | 758 | 1417 |
+| endpoint_wait_ms | 262 | 274 |
+| asr_finalize_ms | 0 | 0 |
+| pipeline_start_rel_end_ms | 171 | 199 |
+| route_wait_ms | 0 | 0 |
+| llm_ttft_ms | 486 | 1078 |
+| first_chunk_ms | 500 | 1105 |
+| tts_first_ms | 71 | 149 |
+| image_tokens | 263 | 526 |
+| naive_image_tokens | 9020 | 25010 |
+| frames | 1 | 2 |
+
+![ttfab_groq-vision-only.png](img/ttfab_groq-vision-only.png)
+
+![breakdown_groq-vision-only.png](img/breakdown_groq-vision-only.png)
 
 ## Profile `ollama-moondream-gtx1650ti`
 

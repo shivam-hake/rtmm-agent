@@ -196,6 +196,35 @@ once per process and shared across sessions.
   the sensitivity sweep: the remaining gap to 500 ms is the model's time to first token, not the
   agent. A small issue surfaced with moondream: moondream sometimes repeats history
   annotations (`[saw 1 camera frame]`) instead of answering.
+* **Caption-ahead answering (closing the hosted-VLM gap).** Probing Groq showed that the VLM's delay is
+  almost all image reading: `qwen/qwen3.8-27b` starts in ~140 ms on a text prompt but 500–1 400 ms with
+  an image, and produces no hidden reasoning tokens. So the image work was moved off the reply path:
+  `SceneDescriber` describes each new keyframe with the VLM as soon as the visual buffer commits it
+  (one request in flight, newest first, look-alike keyframes reuse a description). A turn whose selected
+  frames are all described goes to a fast text model with the descriptions in place of the images
+  (`memory.build_text`, `TEXT_SYSTEM_PROMPT`); otherwise it falls back to the VLM immediately. Waiting
+  is skipped when the describer predicts it cannot finish within 300 ms. The provisional pause also
+  drops from 96 to 64 ms when the partial transcript already reads as a complete sentence.
+  Measured on Groq's free tier, the same day and code (profiles `groq-vision-only`, `groq-caption-ahead`):
+
+  | | Vision model every turn | Caption-ahead |
+  |---|---|---|
+  | TTFAB p50 / p90 / max | 789 / 1 404 / 1 472 ms | **595 / 685 / 746 ms** |
+  | turns < 500 ms | 0 / 10 | 0 / 20 |
+  | accuracy | 70 % | 75 % (fast route 88 %, 17 / 20 turns) |
+
+  The worst case halves and the median drops by a quarter, but the target is still missed. The text
+  model's time to first token inside the agent was ~290 ms (`allam-2-7b`; 134–265 ms in isolated
+  probes, varying with Groq's load), and that plus ~166 ms to start and ~97 ms for the first TTS chunk
+  exceeds 500 ms. In the offline emulation (VLM 665 ms, text model 150 ms) the same design gave p50
+  441 ms. A text endpoint with a steady ≤ 150 ms time to first token would put real turns under target.
+  Remaining accuracy issues are free-tier artefacts and description quality: the 3 scene-changed-mid-
+  question turns fell back to the VLM and were refused by Groq's 8 000 tokens per minute limit
+  (the background descriptions had used it), and 2 colour answers came from descriptions that missed
+  an object. Rejected options, measured: `openai/gpt-oss-120b` as the answerer (350–920 ms in the
+  agent because of its reasoning), `qwen3.8-27b` as both describer and answerer (they share the token
+  budget, and one answer was throttled to 2.4 s), and a local `qwen2.5vl:3b` text answerer on the GTX
+  1650 Ti (~400 ms time to first token, ~10 tokens per second).
 * **ASR**: Moonshine-tiny is the smallest component that limits accuracy. An earlier run had two
   graded misses where it heard "shape" as "sheep". Part of that was self-inflicted: the echo gate stayed
   active after the agent finished speaking and clipped the quiet onset of the next question (WER 11.8 %

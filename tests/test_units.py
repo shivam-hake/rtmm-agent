@@ -338,3 +338,69 @@ def test_partial_after_pause_is_not_stale():
     assert st.flush() == "What colour is the shape?"           # provisional pause
     st.accept(np.zeros(1600, np.float32))
     assert not looks_incomplete(st.partial())                  # no stale partial afterwards
+
+
+# ----------------------------------------------------------------- caption-ahead answering
+def _scene_jpeg(seed: int) -> bytes:
+    import random
+    from bench.media import SceneSpec, VideoScript, random_objects, render
+    rng = random.Random(seed)
+    return render(VideoScript([SceneSpec(0.0, 1e9, random_objects(rng))], seed=seed), 0.5)
+
+
+def _keyframe(buf, jpeg: bytes, ms: float):
+    from rtagent.vision.keyframes import Commit
+    return buf.make_keyframe(Commit(jpeg, ms, extract(jpeg), 1.0, "scene"), with_thumb=False)
+
+
+def test_describer_describes_reuses_and_waits():
+    from rtagent.config import Settings
+    from rtagent.llm.providers import GroundedVLM
+    from rtagent.vision.describer import SceneDescriber
+
+    async def go():
+        s = Settings(grounded_ttft_ms=120, grounded_token_ms=0)
+        d = SceneDescriber(s, GroundedVLM(s))
+        buf = VisualBuffer()
+        a, a_again, b = (_keyframe(buf, _scene_jpeg(1), 0), _keyframe(buf, _scene_jpeg(1), 500),
+                         _keyframe(buf, _scene_jpeg(2), 1000))
+        d.on_keyframe(a)
+        d.on_keyframe(a_again)                      # same view while `a` is in flight: no 2nd request
+        assert not a.caption
+        assert await d.ensure([a, a_again], 1000)   # waits for the in-flight description
+        assert a.caption and a.caption == a_again.caption and "background" in a.caption
+        d.on_keyframe(b)
+        assert not await d.ensure([b], 10)          # not ready within 10 ms -> caller falls back
+        assert await d.ensure([b], 1000) and b.caption_of == b.id   # described on its own
+        live = _keyframe(buf, _scene_jpeg(3), 2000)  # never queued (e.g. the live frame)
+        assert not await d.ensure([live], 1000)
+        assert d.stats["described"] == 2 and d.stats["reused"] == 1
+        d.close()
+
+    asyncio.run(go())
+
+
+def test_text_route_answers_from_descriptions():
+    """The fast text model sees descriptions, not pixels, and must still answer correctly."""
+    from rtagent.config import Settings
+    from rtagent.llm import scene
+    from rtagent.llm.providers import TEXT_SYSTEM_PROMPT, GroundedVLM
+    from rtagent.vision.keyframes import Selection
+
+    s = Settings(grounded_token_ms=0)
+    buf = VisualBuffer()
+    before, now = _keyframe(buf, _scene_jpeg(4), 0), _keyframe(buf, _scene_jpeg(5), 3000)
+    for kf in (before, now):
+        kf.caption = GroundedVLM.caption_text(scene.analyze(kf.model_jpeg))
+    sel = Selection(frames=[before, now])
+    mem = ConversationMemory()
+    msgs = mem.build_text("What did you see before this?", sel, 3500)
+    flat = " ".join(b["text"] for b in msgs[-1]["content"])
+    assert "image" not in {b["type"] for b in msgs[-1]["content"]}
+    assert "Camera (current view):" in flat and "before you finished speaking" in flat
+    llm = GroundedVLM(s, ttft_ms=0)
+    before_desc = scene.describe(scene.analyze(before.model_jpeg))
+    assert llm.compose(msgs) == f"Before this, you showed me {before_desc}."
+    now_desc = scene.describe(scene.analyze(now.model_jpeg))
+    assert now_desc in llm.compose(mem.build_text("What do you see right now?", sel, 3500))
+    assert "descriptions" in TEXT_SYSTEM_PROMPT and "first person" in TEXT_SYSTEM_PROMPT

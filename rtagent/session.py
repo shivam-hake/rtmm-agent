@@ -27,9 +27,10 @@ from .asr import OracleASR, load_asr
 from .audio.perception import AudioPerception
 from .audio.vad import EnergyVAD, SileroVAD, load_vad
 from .config import Settings
+from .vision.describer import SceneDescriber
 from .events import (KeyframeAdded, SpeechEnd, SpeechPause, SpeechResume, SpeechStart,
                      Transcript, EventBus)
-from .llm.providers import load_vlm
+from .llm.providers import load_answer_llm, load_vlm
 from .memory import ConversationMemory
 from .metrics import Telemetry
 from .pipeline.response import Response
@@ -53,6 +54,7 @@ class Engines:
     asr: Any
     tts: Any
     vlm: Any
+    answer_llm: Any                 # fast text model for caption-ahead answering, or None
     tts_exec: ThreadPoolExecutor
     vision_exec: ThreadPoolExecutor
     telemetry: Telemetry
@@ -65,6 +67,7 @@ class Engines:
             asr=load_asr(s.asr, s.models_dir),
             tts=load_tts(s.tts, s.models_dir, s.tts_threads),
             vlm=load_vlm(s),
+            answer_llm=load_answer_llm(s),
             tts_exec=ThreadPoolExecutor(1, thread_name_prefix="tts"),
             vision_exec=ThreadPoolExecutor(2, thread_name_prefix="vision"),
             telemetry=Telemetry(s.runs_dir),
@@ -84,6 +87,7 @@ class Engines:
     def describe(self) -> dict:
         return {"vad": getattr(self.vad_proto, "name", "?"), "asr": getattr(self.asr, "name", "?"),
                 "tts": getattr(self.tts, "name", "?"), "vlm": getattr(self.vlm, "name", "?"),
+                "answer": getattr(self.answer_llm, "name", None),
                 "tts_sample_rate": self.tts.sample_rate}
 
 
@@ -101,6 +105,10 @@ class Session:
         self._asr_exec = ThreadPoolExecutor(1, thread_name_prefix="asr")
         self.audio = AudioPerception(settings, engines.new_vad(), self.asr, self.bus, self._asr_exec)
         self.vision = VisionWorker(settings, self.bus, engines.vision_exec)
+        self.describer: SceneDescriber | None = None
+        if engines.answer_llm is not None:          # caption-ahead answering
+            self.describer = SceneDescriber(settings, engines.vlm)
+            self.vision.on_keyframe = self.describer.on_keyframe
         self.gen = 0
         self.turn = 0
         self.active: Response | None = None
@@ -310,6 +318,8 @@ class Session:
             "image_tokens": sel.tokens if sel else 0,
             "naive_image_tokens": sel.naive_tokens if sel else 0,
             "select_ms": round(sel.select_ms, 2) if sel else None,
+            "route": r.route,
+            "route_wait_ms": d("route_decided", "frames_selected"),
             "clock_offset_ms": round(self.clock_offset_ms, 1),
         }
 
@@ -336,6 +346,7 @@ class Session:
                 self.egress.send_json({"type": "ping", "t": _now()})
                 self.egress.send_json({"type": "stats", "session": self.stats,
                                        "vision": self.vision.stats,
+                                       "describer": self.describer.stats if self.describer else None,
                                        "vision_ms_p50": _p50(self.vision.proc_ms),
                                        "vad_us_p50": _p50(self.audio.vad_us),
                                        "echo_gate": {"checked": self.audio.echo_checks,
@@ -350,6 +361,8 @@ class Session:
                 r.cancel()
         self.audio.close()
         self.vision.close()
+        if self.describer is not None:
+            self.describer.close()
         self._asr_exec.shutdown(wait=False, cancel_futures=True)
 
 

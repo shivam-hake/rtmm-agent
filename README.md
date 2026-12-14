@@ -21,6 +21,7 @@ interrupt it.
 | … with a hosted VLM's time to first token = 150 ms | < 500 ms | p50 416 ms · max 461 ms; 20/20 < 500 ms | `RTA_GROUNDED_TTFT_MS=150` |
 | … with time to first token = 300 ms | < 500 ms | p50 557 ms; 3/20 < 500 ms | the budget leaves ≈ 200 ms for the VLM |
 | … with a real hosted VLM (Groq free tier, `qwen/qwen3.8-27b`) | < 500 ms | p50 952 ms · max 1 682 ms; 10/10 answered, **90 %** correct | measured; Groq's 540–1 380 ms time to first token dominates |
+| … same, **caption-ahead** (Groq `qwen3.8-27b` describes keyframes in the background, `allam-2-7b` answers from the descriptions) | < 500 ms | p50 **595 ms** · max 746 ms (vision-only on the same day and code: p50 789 ms · max 1 472 ms); 0/20 < 500 ms; 75 % correct | measured; the remaining gap is the hosted text model's ~290 ms time to first token. 17/20 turns took the fast route |
 | … with a real local VLM (Ollama `moondream`, GTX 1650 Ti 4 GB) | < 500 ms | p50 4.1 s, max 7.2 s; 0/5 < 500 ms, 5/10 turns over the 10 s wait | measured; the GPU's 3.6–6.9 s time to first token dominates |
 | Barge-in: user speech onset → cancel at client | < 150 ms | **p50 95 ms · p95 123 ms · max 124 ms**; 20/20 < 150 ms | 0 stale audio frames after cancel; follow-up answered 20/20 |
 | False barge-ins (loud clicks / noise / hum, ± agent echo) | 0 | **0 / 12** | residual-echo gate; it was 6/12 before the gate was added |
@@ -92,6 +93,26 @@ whatever its resolution, so expect about three camera questions per minute. Use
 `RTA_VISION_MAX_FRAMES_PER_TURN=1` and `RTA_SPECULATIVE=0` (a discarded speculative request still
 costs tokens). When the limit is hit, the agent retries waits ≤ 2.5 s and otherwise says how long to wait. `RTA_VLM=openai` with
 `RTA_OPENAI_BASE_URL` / `RTA_OPENAI_MODEL` targets any other compatible service.
+
+### Caption-ahead: take the VLM's image latency off the reply path
+
+A hosted VLM spends most of its time to first token reading the image (Groq `qwen3.8-27b`: ~140 ms
+on text, 500–1 400 ms with an image). With `RTA_ANSWER_LLM` set, every new keyframe is described by
+the VLM **in the background** as soon as it is committed, and a turn whose frames are already
+described is answered by a fast **text** model from those descriptions. A view that is not
+described yet (the scene changed while you were asking) falls back to the VLM with images. Put
+the key in a `.env` file in the project folder (git-ignored) rather than in your shell history:
+
+```
+GROQ_API_KEY=<key from console.groq.com>
+RTA_VLM=groq
+RTA_ANSWER_LLM=groq
+RTA_ANSWER_MODEL=allam-2-7b
+```
+
+Measured on Groq's free tier: TTFAB p50 789 → **595 ms** and max 1 472 → **746 ms**. That is not yet
+under 500 ms, because the text model's own time to first token was ~290 ms. Background
+descriptions use the VLM's token budget, so on the free tier a fallback turn can be rate-limited.
 
 ### Use a local open-weights VLM
 

@@ -160,6 +160,7 @@ class AudioPerception:
             if kind == "start":
                 self.stream = self.asr.new_stream()
                 self.params.endpoint_silence_ms = self.s.vad_endpoint_silence_ms
+                self.params.provisional_silence_ms = self.s.vad_provisional_silence_ms
                 self._frames_in_utt = 0
                 self._last_partial = ""
                 self._utt_start_capture = self.capture_ms_at(sample)
@@ -190,6 +191,7 @@ class AudioPerception:
                                      asr_ms=(time.perf_counter() - t) * 1000.0)))
                 self.stream = None
                 self.params.endpoint_silence_ms = self.s.vad_endpoint_silence_ms
+                self.params.provisional_silence_ms = self.s.vad_provisional_silence_ms
         if self.sm.in_speech and was_speech and not fed and self.stream is not None:
             self._submit(self.stream.accept, frame)
             if self._utt_audio is not None:
@@ -226,8 +228,16 @@ class AudioPerception:
 
     def _on_partial(self, text: str):
         # semantic endpointing: wait longer if the user is mid-phrase ("and the ...")
-        self.params.endpoint_silence_ms = (self.s.vad_endpoint_extended_ms if looks_incomplete(text)
+        incomplete = looks_incomplete(text)
+        self.params.endpoint_silence_ms = (self.s.vad_endpoint_extended_ms if incomplete
                                            else self.s.vad_endpoint_silence_ms)
+        # ... and start the speculative answer sooner if it already reads as a whole sentence.
+        # Only the *trigger* moves: the transcript used is still the full one taken at the pause,
+        # and a resume discards the speculation as before.
+        fast = self.s.vad_provisional_fast_ms
+        complete = len(text.split()) >= 3 and not incomplete
+        self.params.provisional_silence_ms = (fast if fast and complete
+                                              else self.s.vad_provisional_silence_ms)
         if text and text != self._last_partial:
             self._last_partial = text
             return Transcript(text=text, final=False)

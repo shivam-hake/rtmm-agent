@@ -185,8 +185,14 @@ def main() -> None:
                    f"{100 * (s['ttfab_under_500ms'] or 0):.0f}% | {100 * (s['accuracy'] or 0):.1f}% | "
                    f"{100 * (s['asr_wer'] or 0):.1f}% | {100 * (s['speculative_hit_rate'] or 0):.0f}% |", "",
                    "Accuracy by question type: " + ", ".join(
-                       f"{k} {100 * v['acc']:.0f}% (n={v['n']})" for k, v in s["accuracy_by_kind"].items()), "",
-                   "| server stage (ms) | p50 | p95 |", "|---|---|---|"]
+                       f"{k} {100 * v['acc']:.0f}% (n={v['n']})" for k, v in s["accuracy_by_kind"].items()), ""]
+            routes = s.get("routes") or {}
+            if "text" in routes:   # caption-ahead profile: which turns skipped the VLM
+                names = {"text": "fast text model over background descriptions", "vision": "VLM with images (fallback)"}
+                md += ["| answered by | turns | TTFAB p50 | max | accuracy |", "|---|---|---|---|---|"]
+                md += [f"| {names[k]} | {v['n']} | {_p(v['ttfab_ms'])} | {_p(v['ttfab_ms'], 'max')} | "
+                       f"{100 * v['accuracy']:.0f}% |" for k, v in routes.items()] + [""]
+            md += ["| server stage (ms) | p50 | p95 |", "|---|---|---|"]
             for k, v in s["server"].items():
                 md.append(f"| {k} | {_p(v)} | {_p(v, 'p95')} |")
             md.append("")

@@ -96,8 +96,14 @@ def summarize_dialogue(rows: list[dict]) -> dict:
         "asr_wer": round(float(np.mean([r["wer"] for r in ok])), 4) if ok else None,
         "speculative_hit_rate": round(float(np.mean([bool(r["server"].get("speculative")) for r in ok if r.get("server")])), 3) if ok else None,
         "server": {k: srv(k) for k in ("server_ttfab_ms", "endpoint_wait_ms", "asr_finalize_ms",
-                                        "pipeline_start_rel_end_ms", "llm_ttft_ms", "first_chunk_ms",
-                                        "tts_first_ms", "image_tokens", "naive_image_tokens", "frames")},
+                                        "pipeline_start_rel_end_ms", "route_wait_ms", "llm_ttft_ms",
+                                        "first_chunk_ms", "tts_first_ms", "image_tokens",
+                                        "naive_image_tokens", "frames")},
+        # caption-ahead: share of turns answered by the fast text model, and per-route TTFAB/accuracy
+        "routes": {rt: {"n": len(g), "ttfab_ms": pct([r["ttfab_ms"] for r in g if r["ttfab_ms"] is not None]),
+                        "accuracy": round(float(np.mean([r["correct"] for r in g])), 4)}
+                   for rt in ("text", "vision")
+                   if (g := [r for r in ok if (r.get("server") or {}).get("route", "vision") == rt])},
     }
 
 

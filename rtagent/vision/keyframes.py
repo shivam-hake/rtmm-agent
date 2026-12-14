@@ -126,6 +126,8 @@ class Keyframe:
     model_size: tuple[int, int]
     tokens: int
     thumb_b64: str = ""
+    caption: str = ""           # caption-ahead: VLM description, filled in the background
+    caption_of: int = 0         # id of the keyframe the description was made from (reuse)
 
 
 @dataclass

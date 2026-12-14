@@ -36,6 +36,9 @@ class Settings:
     vad_neg_threshold: float = 0.35
     vad_min_speech_ms: int = 96       # confirm speech after 3 x 32 ms frames
     vad_provisional_silence_ms: int = 96    # speculative turn start (ASR + VLM + TTS begin here)
+    # ... shortened to this when the latest partial transcript already reads as a complete
+    # sentence (>= 3 words, no dangling 'and'/'the'/...); 0 disables
+    vad_provisional_fast_ms: int = 64
     vad_endpoint_silence_ms: int = 256      # commit end-of-utterance
     vad_endpoint_extended_ms: int = 640     # used when the partial transcript looks unfinished
     vad_preroll_ms: int = 640
@@ -78,6 +81,19 @@ class Settings:
     openai_base_url: str = "https://api.groq.com/openai/v1"
     openai_model: str = "qwen/qwen3.8-27b"   # image-capable on Groq's free tier (Dec 2026)
 
+    # ---------------------------------------------------------------- caption-ahead answering
+    # When set, keyframes are described by the VLM in the background as they arrive, and turns
+    # whose selected frames are already described are answered by a fast *text* model from those
+    # descriptions: the VLM's time to first token leaves the critical path. Turns whose current
+    # view is not described yet fall back to the VLM with images.
+    answer_llm: str = ""              # "" (off) | groq | openai | anthropic | grounded
+    answer_model: str = "openai/gpt-oss-120b"    # text model for answer_llm=groq/openai
+    answer_reasoning_effort: str = "low"  # for reasoning models (gpt-oss); "" = provider default
+    caption_reuse_novelty: float = 0.35  # a new keyframe this similar to a described one reuses it
+    caption_wait_ms: float = 300.0    # wait this long for an in-flight description before falling back
+    caption_max_tokens: int = 120
+    answer_grounded_ttft_ms: float = 0.0  # emulated TTFT of the offline grounded text answerer
+
     grounded_ttft_ms: float = 0.0     # optional injected TTFT for the offline grounded VLM
     grounded_token_ms: float = 12.0   # inter-token delay of the offline grounded VLM
 
@@ -96,6 +112,7 @@ class Settings:
 
     @classmethod
     def from_env(cls, **overrides) -> "Settings":
+        load_dotenv()
         values = {}
         for f in fields(cls):
             env = os.getenv(f"RTA_{f.name.upper()}")
@@ -107,3 +124,21 @@ class Settings:
 
     def with_(self, **kw) -> "Settings":
         return replace(self, **kw)
+
+
+def load_dotenv(path: Path | None = None) -> None:
+    """Read KEY=VALUE lines from ./.env into the environment (existing variables win).
+
+    Keeps API keys out of the shell history and out of git (.env is git-ignored).
+    """
+    p = path or ROOT / ".env"
+    if not p.exists():
+        return
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k, v = k.strip().removeprefix("export ").strip(), v.split(" #", 1)[0].strip().strip('"').strip("'")
+        if k and v:
+            os.environ.setdefault(k, v)

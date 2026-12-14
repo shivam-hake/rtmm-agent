@@ -41,18 +41,32 @@ class ConversationMemory:
     def clear(self) -> None:
         self.turns.clear()
 
+    @staticmethod
+    def _label(i: int, n: int, kf, utt_end_ms: float) -> str:
+        ago = max(0.0, (utt_end_ms - kf.capture_ms) / 1000.0)
+        return "current view" if i == n - 1 else f"{ago:.1f}s before you finished speaking"
+
     def build(self, user_text: str, sel: Selection, utt_end_ms: float) -> list[dict]:
-        msgs: list[dict] = [{"role": t["role"], "content": [{"type": "text", "text": t["text"]}]}
-                            for t in self.turns]
+        """Prompt for the VLM: selected frames as images on the current turn."""
         content: list[dict] = []
         n = len(sel.frames)
         for i, kf in enumerate(sel.frames):
-            ago = max(0.0, (utt_end_ms - kf.capture_ms) / 1000.0)
-            label = "current view" if i == n - 1 else f"{ago:.1f}s before you finished speaking"
-            content.append({"type": "text", "text": f"Frame {i + 1} ({label}):"})
+            content.append({"type": "text", "text": f"Frame {i + 1} ({self._label(i, n, kf, utt_end_ms)}):"})
             content.append({"type": "image", "source": {
                 "type": "base64", "media_type": "image/jpeg",
                 "data": base64.b64encode(kf.model_jpeg).decode()}})
+        return self._finish(content, user_text)
+
+    def build_text(self, user_text: str, sel: Selection, utt_end_ms: float) -> list[dict]:
+        """Prompt for the fast text model: the same frames as their background descriptions."""
+        n = len(sel.frames)
+        content = [{"type": "text", "text": f"Camera ({self._label(i, n, kf, utt_end_ms)}): {kf.caption}"}
+                   for i, kf in enumerate(sel.frames)]
+        return self._finish(content, user_text)
+
+    def _finish(self, content: list[dict], user_text: str) -> list[dict]:
+        msgs: list[dict] = [{"role": t["role"], "content": [{"type": "text", "text": t["text"]}]}
+                            for t in self.turns]
         content.append({"type": "text", "text": f"The user said: {user_text}"})
         if msgs and msgs[-1]["role"] == "user":
             msgs[-1]["content"].extend(content)

@@ -22,6 +22,7 @@ class VisionWorker:
         self.exec = executor
         self.selector = KeyframeSelector(s.vision_novelty_threshold, s.vision_settle_ms,
                                          s.vision_min_keyframe_interval_ms, s.vision_heartbeat_s)
+        self.on_keyframe = None
         self.buffer = VisualBuffer(s.vision_buffer_size, s.vision_target_long_side,
                                    s.vision_jpeg_quality, s.vision_lookback_s)
         self.q: deque[tuple[bytes, float]] = deque(maxlen=max(1, s.video_queue_frames))
@@ -69,6 +70,8 @@ class VisionWorker:
             self.proc_ms.append(dt)
             if kf is not None:
                 self.stats["keyframes"] += 1
+                if self.on_keyframe is not None:     # caption-ahead hook
+                    self.on_keyframe(kf)
                 self.bus.publish(KeyframeAdded(frame_id=kf.id, capture_ms=kf.capture_ms,
                                                novelty=round(min(kf.novelty, 99.0), 2),
                                                reason=kf.reason, thumb_b64=kf.thumb_b64))

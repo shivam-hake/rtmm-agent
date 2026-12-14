@@ -1,6 +1,6 @@
 """Streaming vision-language model backends.
 
-All backends expose ``async def stream(system, messages) -> AsyncIterator[str]``
+All backends expose ``async def stream(system, messages, *, max_tokens=None, speak_errors=True)``
 where ``messages`` use Anthropic-style content blocks (``text`` / base64 ``image``).
 Cancelling the consuming task closes the underlying HTTP stream immediately.
 """
@@ -31,29 +31,54 @@ SYSTEM_PROMPT = (
     "previous reply ends with '[interrupted]', the user cut you off at that point."
 )
 
+# Caption-ahead: the VLM describes each new keyframe in the background ...
+CAPTION_PROMPT = (
+    "You describe live camera frames for a voice assistant that cannot see them. Write two or "
+    "three short factual sentences listing everything visible: each object with its colour, "
+    "shape, size and position (left, centre, right, top, bottom), how many of each, any readable "
+    "text, and any person, what they wear, hold or do. No preamble, no speculation."
+)
+CAPTION_REQUEST = "Describe this camera frame."
+
+# ... and a fast text model answers from those descriptions.
+TEXT_SYSTEM_PROMPT = SYSTEM_PROMPT.replace(
+    "The images are keyframes from the live video, oldest first, each labelled with how long "
+    "before the end of the user's utterance it was captured; the last image is what the camera "
+    "sees now. Ground visual answers in the images and say so when something is not visible.",
+    "You receive the camera as descriptions written moments ago by a vision model, oldest first, "
+    "each labelled with how long before the end of the user's utterance it was captured; the last "
+    "one is what the camera sees now. Treat them as your own sight: answer in the first person "
+    "('I see ...'), never mention descriptions, and if they do not contain the answer say you "
+    "cannot see it clearly.")
+assert TEXT_SYSTEM_PROMPT != SYSTEM_PROMPT
+# how memory.build_text renders one described frame: "Camera (current view): <description>"
+CAPTION_LINE = re.compile(r"^Camera \(([^)]*)\): (.*)$", re.S)
+
 
 class AnthropicVLM:
     """Claude via the official Anthropic SDK (streaming)."""
 
     name = "anthropic"
 
-    def __init__(self, s):
+    def __init__(self, s, model: str | None = None):
         from anthropic import AsyncAnthropic
 
         self.s = s
+        self.model = model or s.anthropic_model
         self.client = AsyncAnthropic()   # ANTHROPIC_API_KEY or `ant auth login` profile
 
     async def warmup(self) -> None:
         # Opens the TLS/HTTP connection pool so the first turn doesn't pay the handshake.
         try:
-            await self.client.models.retrieve(self.s.anthropic_model)
+            await self.client.models.retrieve(self.model)
         except Exception as e:  # pragma: no cover - network dependent
             log.warning("anthropic warmup failed: %s", e)
 
-    async def stream(self, system: str, messages: list[dict]) -> AsyncIterator[str]:
+    async def stream(self, system: str, messages: list[dict], *, max_tokens: int | None = None,
+                     speak_errors: bool = True) -> AsyncIterator[str]:
         kw: dict = dict(
-            model=self.s.anthropic_model,
-            max_tokens=self.s.llm_max_tokens,
+            model=self.model,
+            max_tokens=max_tokens or self.s.llm_max_tokens,
             system=system,
             messages=messages,
             output_config={"effort": self.s.anthropic_effort},
@@ -87,7 +112,8 @@ class OllamaVLM:
         except Exception as e:  # pragma: no cover
             log.warning("ollama warmup failed: %s", e)
 
-    async def stream(self, system: str, messages: list[dict]) -> AsyncIterator[str]:
+    async def stream(self, system: str, messages: list[dict], *, max_tokens: int | None = None,
+                     speak_errors: bool = True) -> AsyncIterator[str]:
         msgs = [{"role": "system", "content": system}]
         for m in messages:
             text, images = [], []
@@ -101,7 +127,7 @@ class OllamaVLM:
                 d["images"] = images
             msgs.append(d)
         body = {"model": self.s.ollama_model, "messages": msgs, "stream": True,
-                "keep_alive": "30m", "options": {"num_predict": self.s.llm_max_tokens}}
+                "keep_alive": "30m", "options": {"num_predict": max_tokens or self.s.llm_max_tokens}}
         async with self.http.stream("POST", "/api/chat", json=body) as r:
             async for line in r.aiter_lines():
                 if line:
@@ -112,6 +138,12 @@ class OllamaVLM:
                         break
 
 
+class RateLimited(RuntimeError):
+    def __init__(self, wait_s: float):
+        super().__init__(f"rate limited, retry in {wait_s:.1f}s")
+        self.wait_s = wait_s
+
+
 class OpenAICompatVLM:
     """Any OpenAI-compatible streaming chat API with image input (default: Groq's free tier).
 
@@ -120,12 +152,14 @@ class OpenAICompatVLM:
 
     name = "openai-compat"
 
-    def __init__(self, s):
+    def __init__(self, s, model: str | None = None, extra_body: dict | None = None):
         import os
 
         import httpx
 
         self.s = s
+        self.model = model or s.openai_model
+        self.extra_body = extra_body or {}
         groq = "groq.com" in s.openai_base_url
         key = (os.getenv("GROQ_API_KEY") if groq else None) or os.getenv("OPENAI_API_KEY")
         if not key:
@@ -160,9 +194,11 @@ class OpenAICompatVLM:
                 out.append({"role": m["role"], "content": parts})
         return out
 
-    async def stream(self, system: str, messages: list[dict]) -> AsyncIterator[str]:
-        body = {"model": self.s.openai_model, "messages": self.convert(system, messages),
-                "stream": True, "max_tokens": self.s.llm_max_tokens, "temperature": 0.3}
+    async def stream(self, system: str, messages: list[dict], *, max_tokens: int | None = None,
+                     speak_errors: bool = True) -> AsyncIterator[str]:
+        body = {"model": self.model, "messages": self.convert(system, messages),
+                "stream": True, "max_tokens": max_tokens or self.s.llm_max_tokens, "temperature": 0.3,
+                **self.extra_body}
         for attempt in range(2):
             async with self.http.stream("POST", "/chat/completions", json=body) as r:
                 if r.status_code == 429:
@@ -171,6 +207,8 @@ class OpenAICompatVLM:
                     if attempt == 0 and wait <= 2.5:
                         await asyncio.sleep(wait)
                         continue
+                    if not speak_errors:
+                        raise RateLimited(wait)
                     yield (f"Sorry, the free model is rate limited right now. "
                            f"Please ask again in about {max(1, round(wait))} seconds.")
                     return
@@ -215,8 +253,26 @@ class GroundedVLM:
 
     name = "grounded"
 
-    def __init__(self, s):
+    def __init__(self, s, ttft_ms: float | None = None):
         self.s = s
+        self.ttft_ms = s.grounded_ttft_ms if ttft_ms is None else ttft_ms
+
+    # ---- caption-ahead support: describe a frame / read descriptions back -----------------
+    @staticmethod
+    def caption_text(objs: list) -> str:
+        if not objs:
+            return "An empty, evenly lit gray background; no objects."
+        n = len(objs)
+        return f"{NUM(n).capitalize()} object{'s' if n != 1 else ''} on a gray background: {scene.describe(objs)}."
+
+    _CAPTION_OBJ = re.compile(r"\b(" + "|".join(scene.PALETTE) + r") ([a-z]+)\b")
+
+    @classmethod
+    def parse_caption(cls, text: str) -> list:
+        if "no objects" in text:
+            return []
+        body = text.split(":", 1)[-1]
+        return [scene.Obj(c, sh, 0.0, 0.0, 0.0) for c, sh in cls._CAPTION_OBJ.findall(body)]
 
     async def warmup(self) -> None:
         return None
@@ -227,7 +283,11 @@ class GroundedVLM:
         text, imgs = [], []
         for b in last["content"]:
             if b["type"] == "text":
-                text.append(b["text"])
+                m = CAPTION_LINE.match(b["text"])
+                if m:                                  # text route: description instead of pixels
+                    imgs.append(m.group(2))
+                else:
+                    text.append(b["text"])
             elif b["type"] == "image":
                 imgs.append(base64.b64decode(b["source"]["data"]))
         history = []
@@ -241,7 +301,7 @@ class GroundedVLM:
 
     def compose(self, messages: list[dict]) -> str:
         q, imgs, history = self._parse(messages)
-        frames = [scene.analyze(j) for j in imgs]
+        frames = [self.parse_caption(j) if isinstance(j, str) else scene.analyze(j) for j in imgs]
         now = frames[-1] if frames else []
         if any(k in q for k in ("what did i ask", "what was my question", "previous question",
                                 "what did i say")):
@@ -282,10 +342,15 @@ class GroundedVLM:
             return f"{'It is a' if len(shapes) == 1 else 'I see a'} {' and a '.join(shapes)}. Specifically, {scene.describe(now)}."
         return f"I see {scene.describe(now)}."
 
-    async def stream(self, system: str, messages: list[dict]) -> AsyncIterator[str]:
-        answer = self.compose(messages)
-        if self.s.grounded_ttft_ms > 0:
-            await asyncio.sleep(self.s.grounded_ttft_ms / 1000)
+    async def stream(self, system: str, messages: list[dict], *, max_tokens: int | None = None,
+                     speak_errors: bool = True) -> AsyncIterator[str]:
+        if system == CAPTION_PROMPT:
+            imgs = self._parse(messages)[1]
+            answer = self.caption_text(scene.analyze(imgs[-1]) if imgs else [])
+        else:
+            answer = self.compose(messages)
+        if self.ttft_ms > 0:
+            await asyncio.sleep(self.ttft_ms / 1000)
         words = answer.split(" ")
         for i, w in enumerate(words):
             yield w + (" " if i < len(words) - 1 else "")
@@ -297,6 +362,29 @@ class GroundedVLM:
 
 def NUM(n: int) -> str:
     return scene.NUM_WORDS[n] if 0 <= n < len(scene.NUM_WORDS) else str(n)
+
+
+def load_answer_llm(s):
+    """Fast text model for caption-ahead answering (None = answer with the VLM directly)."""
+    kind = (s.answer_llm or "").lower()
+    if not kind:
+        return None
+    if kind in ("groq", "openai"):
+        # reasoning models (e.g. gpt-oss) think before the first spoken token: keep that short
+        extra = ({"reasoning_effort": s.answer_reasoning_effort}
+                 if s.answer_reasoning_effort and "gpt-oss" in s.answer_model else {})
+        m = OpenAICompatVLM(s, model=s.answer_model, extra_body=extra)
+        m.name = f"{m.name}:{s.answer_model}"
+        return m
+    if kind == "anthropic":
+        m = AnthropicVLM(s, model=s.answer_model if s.answer_model.startswith("claude") else None)
+        m.name = f"anthropic:{m.model}"
+        return m
+    if kind == "grounded":
+        m = GroundedVLM(s, ttft_ms=s.answer_grounded_ttft_ms)
+        m.name = "grounded-text"
+        return m
+    raise ValueError(f"unknown answer_llm {s.answer_llm!r}")
 
 
 def load_vlm(s):

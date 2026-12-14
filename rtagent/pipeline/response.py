@@ -15,7 +15,7 @@ import asyncio
 import time
 from typing import TYPE_CHECKING
 
-from ..llm.providers import SYSTEM_PROMPT
+from ..llm.providers import SYSTEM_PROMPT, TEXT_SYSTEM_PROMPT
 from .chunker import SpeechChunker
 from ..llm.intent import needs_vision
 from ..vision.keyframes import Selection
@@ -42,6 +42,7 @@ class Response:
         self.chunks: list[tuple[str, float, float]] = []   # (text, audio_offset_ms, dur_ms)
         self.tts_ms: list[float] = []
         self.selection = None
+        self.route = "vision"       # "text": fast text model over background descriptions
         self.done = False
         self.cancelled = False
         self.committed = False
@@ -87,14 +88,24 @@ class Response:
                 self.selection = sel = s.vision.buffer.select(
                     self.utt_start_ms, self.utt_end_ms, st.vision_max_frames_per_turn, st.vision_token_budget)
             self.mark("frames_selected")
-            messages = s.memory.build(self.transcript, sel, self.utt_end_ms)
+            llm, system = s.engines.vlm, SYSTEM_PROMPT
+            if s.engines.answer_llm is not None and (
+                    not sel.frames
+                    or (s.describer is not None and await s.describer.ensure(sel.frames, st.caption_wait_ms))):
+                # every frame this turn needs is already described: the VLM is off the critical path
+                self.route = "text"
+                llm, system = s.engines.answer_llm, TEXT_SYSTEM_PROMPT
+                messages = s.memory.build_text(self.transcript, sel, self.utt_end_ms)
+            else:
+                messages = s.memory.build(self.transcript, sel, self.utt_end_ms)
+            self.mark("route_decided")
             text_q: asyncio.Queue[str | None] = asyncio.Queue()
 
             async def produce():
                 chunker = SpeechChunker(st.tts_first_min_words, st.tts_first_max_words,
                                         st.tts_min_words, st.tts_max_words)
                 self.mark("llm_request")
-                async for tok in s.engines.vlm.stream(SYSTEM_PROMPT, messages):
+                async for tok in llm.stream(system, messages):
                     self.mark("llm_first_token")
                     self.full_text += tok
                     for c in chunker.push(tok):

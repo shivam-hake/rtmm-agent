@@ -129,6 +129,23 @@ Frames are labelled in the prompt by time relative to the end of the user's spee
 sent only with the current turn: history keeps text plus a `[saw N camera frames]` note, so context
 grows by tens of tokens per turn rather than thousands.
 
+## Caption-ahead answering (optional, `RTA_ANSWER_LLM`)
+
+```mermaid
+flowchart LR
+  KF[VisionWorker commits keyframe] --> D[SceneDescriber<br/>VLM describes it in the background<br/>1 in flight, newest first, look-alikes reuse]
+  D --> KFB[(keyframe.caption)]
+  T[turn starts] --> S[select frames]
+  S -->|all selected frames described| TXT[fast text model<br/>descriptions instead of images]
+  S -->|current view not described yet| VLM[VLM with images]
+```
+
+A hosted VLM's time to first token is mostly image reading, so the image step runs when the scene
+changes, not when the user asks. At answer time `Response` asks the describer whether every
+selected frame has a description. It waits up to `RTA_CAPTION_WAIT_MS` for one in flight, unless the
+describer predicts that it cannot finish in time. Otherwise the turn falls back to the VLM with
+images, so a missing description costs latency, never a stale answer.
+
 ## Backends (pluggable)
 
 | Role | Default (offline, CPU) | Alternatives |

@@ -68,6 +68,8 @@ def create_app(settings: Settings | None = None, engines: Engines | None = None)
             state["engines"] = await asyncio.to_thread(Engines.load, settings)
         eng: Engines = state["engines"]
         await eng.vlm.warmup()
+        if eng.answer_llm is not None:
+            await eng.answer_llm.warmup()
         # warm the TTS graph so the first user turn doesn't pay ONNX initialisation
         await asyncio.get_running_loop().run_in_executor(eng.tts_exec, eng.tts.synth, "Hello.")
         log.info("engines ready: %s", eng.describe())
