@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import random
 import re
@@ -170,6 +171,15 @@ async def dialogue(url: str, voice, seed: int, turns: int, fps: float = 5.0) -> 
             prev_q = row["question"]
             # BENCH_TURN_GAP_S paces turns for rate-limited hosted APIs (e.g. Groq's free tier)
             await asyncio.sleep(float(os.getenv("BENCH_TURN_GAP_S", "0.5")))
+        await asyncio.sleep(1.2)                      # let one more stats message arrive
+        if os.getenv("BENCH_DUMP_EVENTS"):           # debugging: every message the client received
+            with open(os.getenv("BENCH_DUMP_EVENTS"), "a", encoding="utf-8") as fh:
+                for t, m in c.events:
+                    if m.get("type") not in ("stats", "keyframe"):
+                        fh.write(json.dumps({"t": round(t - c.t0_wall), **m}) + "\n")
+        stats = next((m for _, m in reversed(c.events) if m.get("type") == "stats"), None)
+        if rows and stats:
+            rows[-1]["session_stats"] = {"session": stats.get("session"), "describer": stats.get("describer")}
     return rows
 
 

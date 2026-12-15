@@ -8,6 +8,7 @@ ordered publisher so that, e.g., ``pause`` is always observed before ``resume``.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import logging
 import time
 from pathlib import Path
@@ -37,6 +38,10 @@ class AudioPerception:
         self.asr = asr_engine
         self.bus = bus
         self.exec = asr_executor
+        # live partials get their own worker so the end-of-speech transcription never queues
+        # behind one (it was the main source of late speculative starts)
+        from concurrent.futures import ThreadPoolExecutor
+        self._partial_exec = ThreadPoolExecutor(1, thread_name_prefix="asr-partial")
         self.sr = settings.sample_rate
         self.params = VADParams(
             threshold=settings.vad_threshold,
@@ -124,6 +129,7 @@ class AudioPerception:
                 try:
                     res = await fut
                 except Exception:  # ASR failure must not kill the session
+                    log.exception("ASR call failed")
                     res = ""
                 ev = build(res)
                 if ev is not None:
@@ -133,6 +139,7 @@ class AudioPerception:
 
     def close(self) -> None:
         self._publisher.cancel()
+        self._partial_exec.shutdown(wait=False, cancel_futures=True)
 
     # ------------------------------------------------------------------ ingest
     def push(self, pcm16: bytes | memoryview, capture_ms: float) -> None:
@@ -160,7 +167,6 @@ class AudioPerception:
             if kind == "start":
                 self.stream = self.asr.new_stream()
                 self.params.endpoint_silence_ms = self.s.vad_endpoint_silence_ms
-                self.params.provisional_silence_ms = self.s.vad_provisional_silence_ms
                 self._frames_in_utt = 0
                 self._last_partial = ""
                 self._utt_start_capture = self.capture_ms_at(sample)
@@ -191,18 +197,23 @@ class AudioPerception:
                                      asr_ms=(time.perf_counter() - t) * 1000.0)))
                 self.stream = None
                 self.params.endpoint_silence_ms = self.s.vad_endpoint_silence_ms
-                self.params.provisional_silence_ms = self.s.vad_provisional_silence_ms
         if self.sm.in_speech and was_speech and not fed and self.stream is not None:
             self._submit(self.stream.accept, frame)
             if self._utt_audio is not None:
                 self._utt_audio.append(frame)
             self._frames_in_utt += 1
             if self._frames_in_utt % self.PARTIAL_EVERY_FRAMES == 0:
-                fut = self._submit(self.stream.partial)
-                self._emit_after(fut, self._on_partial)
+                stream = self.stream
+                fut = asyncio.get_running_loop().run_in_executor(self._partial_exec, stream.partial)
+                # published on completion, outside the ordered queue: a slow partial must never
+                # delay the pause/end events behind it; results for a finished utterance are dropped
+                fut.add_done_callback(lambda f, st=stream: self._partial_done(f, st))
         self._preroll.append(frame)
 
     def _on_end(self, text: str, audio, ev: SpeechEnd) -> SpeechEnd:
+        fixed = self._fallback(ev.transcript, "final")
+        if fixed != ev.transcript:
+            ev = dataclasses.replace(ev, transcript=fixed)
         if audio is not None:      # RTA_DUMP_UTTERANCES=1: keep what the server heard, for debugging
             import re
             import wave
@@ -218,7 +229,15 @@ class AudioPerception:
                      20 * np.log10(rms + 1e-9), 20 * np.log10(np.abs(audio).max() + 1e-9), text)
         return ev
 
+    def _fallback(self, text: str, where: str) -> str:
+        """Never lose a turn to an empty final transcript when a partial already heard words."""
+        if not text.strip() and len(self._last_partial.split()) >= 2:   # words, not noise like "12."
+            log.warning("empty %s transcript, using the last partial %r", where, self._last_partial)
+            return self._last_partial
+        return text
+
     def _on_pause(self, text: str, sample: int, cap: float) -> SpeechPause:
+        text = self._fallback(text, "pause")
         # the pause transcript covers the whole utterance, so it supersedes the last periodic
         # partial (which can lag by up to ~160 ms and miss a short final word)
         if self.sm.in_speech:
@@ -226,18 +245,18 @@ class AudioPerception:
                                                else self.s.vad_endpoint_silence_ms)
         return SpeechPause(sample=sample, capture_ms=cap, transcript=text)
 
+    def _partial_done(self, fut, stream) -> None:
+        if fut.cancelled() or fut.exception() is not None or self.stream is not stream:
+            return
+        ev = self._on_partial(fut.result())
+        if ev is not None:
+            self.bus.publish(ev)
+
     def _on_partial(self, text: str):
         # semantic endpointing: wait longer if the user is mid-phrase ("and the ...")
         incomplete = looks_incomplete(text)
         self.params.endpoint_silence_ms = (self.s.vad_endpoint_extended_ms if incomplete
                                            else self.s.vad_endpoint_silence_ms)
-        # ... and start the speculative answer sooner if it already reads as a whole sentence.
-        # Only the *trigger* moves: the transcript used is still the full one taken at the pause,
-        # and a resume discards the speculation as before.
-        fast = self.s.vad_provisional_fast_ms
-        complete = len(text.split()) >= 3 and not incomplete
-        self.params.provisional_silence_ms = (fast if fast and complete
-                                              else self.s.vad_provisional_silence_ms)
         if text and text != self._last_partial:
             self._last_partial = text
             return Transcript(text=text, final=False)

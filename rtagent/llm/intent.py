@@ -32,6 +32,16 @@ _VISUAL = re.compile(
     r"background|scene|screen|face|hand|person|read|written|text)\b")
 
 
+_PAST = re.compile(r"\b(before|earlier|previous(ly)?|last time|ago|used to|first thing|had|was|were|"
+                   r"changed?|different|anymore|still|again)\b")
+
+
+def refers_to_past(text: str) -> bool:
+    """Does the request need earlier camera views ("what did you see before?")? Conservative:
+    when unsure, the earlier views are kept."""
+    return bool(_PAST.search(text.lower()))
+
+
 def needs_vision(text: str) -> bool:
     t = text.lower().strip()
     if not t or _VISUAL.search(t):

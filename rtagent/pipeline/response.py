@@ -12,16 +12,20 @@ context manager, queued audio is purged by :meth:`Egress.drop`.
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from typing import TYPE_CHECKING
 
 from ..llm.providers import SYSTEM_PROMPT, TEXT_SYSTEM_PROMPT
 from .chunker import SpeechChunker
-from ..llm.intent import needs_vision
+from ..llm.intent import needs_vision, refers_to_past
 from ..vision.keyframes import Selection
 
 if TYPE_CHECKING:  # pragma: no cover
     from ..session import Session
+
+
+log = logging.getLogger(__name__)
 
 
 def _now() -> float:
@@ -43,6 +47,7 @@ class Response:
         self.tts_ms: list[float] = []
         self.selection = None
         self.route = "vision"       # "text": fast text model over background descriptions
+        self.early = False          # started from a partial transcript, before the user finished
         self.done = False
         self.cancelled = False
         self.committed = False
@@ -94,11 +99,24 @@ class Response:
                     or (s.describer is not None and await s.describer.ensure(sel.frames, st.caption_wait_ms))):
                 # every frame this turn needs is already described: the VLM is off the critical path
                 self.route = "text"
-                llm, system = s.engines.answer_llm, TEXT_SYSTEM_PROMPT
-                messages = s.memory.build_text(self.transcript, sel, self.utt_end_ms)
+                llm = s.engines.answer_llm
+                system = getattr(llm, "text_system", TEXT_SYSTEM_PROMPT)
+                text_sel = sel
+                if len(sel.frames) > 1 and not refers_to_past(self.transcript):
+                    # a small text model mixes up views: give it only the current one unless asked
+                    text_sel = Selection(frames=sel.frames[-1:], tokens=sel.frames[-1].tokens)
+                messages = s.memory.build_text(self.transcript, text_sel, self.utt_end_ms,
+                                               max_turns=st.answer_history_turns)
             else:
                 messages = s.memory.build(self.transcript, sel, self.utt_end_ms)
             self.mark("route_decided")
+            if st.log_prompts:
+                log.info("gen %d frames: %s", self.gen, "; ".join(
+                    f"#{k.id} {k.reason} {(self.utt_end_ms - k.capture_ms) / 1000:+.1f}s ago "
+                    f"caption={k.caption[:40]!r}" for k in sel.frames))
+                last = " | ".join(b.get("text", "[image]") for b in messages[-1]["content"])
+                log.info("gen %d route=%s history=%d msgs prompt: %s", self.gen, self.route,
+                         len(messages) - 1, last[:600])
             text_q: asyncio.Queue[str | None] = asyncio.Queue()
 
             async def produce():
@@ -112,6 +130,10 @@ class Response:
                         self.mark("first_chunk_text")
                         text_q.put_nowait(c)
                 self.mark("llm_done")
+                if st.log_prompts:
+                    log.info("gen %d answer (first token %.0f ms): %s", self.gen,
+                             self.marks.get("llm_first_token", 0) - self.marks.get("llm_request", 0),
+                             self.full_text[:200])
                 for c in chunker.flush():
                     self.mark("first_chunk_text")
                     text_q.put_nowait(c)

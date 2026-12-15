@@ -23,14 +23,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
-from .asr import OracleASR, load_asr
+from .asr import OracleASR, load_asr, looks_complete, looks_incomplete, normalize
 from .audio.perception import AudioPerception
 from .audio.vad import EnergyVAD, SileroVAD, load_vad
 from .config import Settings
 from .vision.describer import SceneDescriber
 from .events import (KeyframeAdded, SpeechEnd, SpeechPause, SpeechResume, SpeechStart,
                      Transcript, EventBus)
-from .llm.providers import load_answer_llm, load_vlm
+from .llm.providers import TEXT_SYSTEM_PROMPT, load_answer_llm, load_vlm
 from .memory import ConversationMemory
 from .metrics import Telemetry
 from .pipeline.response import Response
@@ -114,12 +114,15 @@ class Session:
         self.active: Response | None = None
         self.speculative: Response | None = None
         self.utt_start_ms = 0.0
+        self._early_left = settings.early_start_max
+        self._bg: set[asyncio.Task] = set()      # fire-and-forget tasks (kept referenced)
+        self._awake: asyncio.Task | None = None   # GPU keep-awake loop while the user speaks
         self.clock_offset_ms = 0.0      # server_clock - client_clock
         self._best_rtt = float("inf")
         self.rtt_ms: float | None = None
         self.in_seq = {"audio": -1, "video": -1}
         self.stats = {"audio_frames": 0, "audio_seq_gaps": 0, "video_frames": 0, "video_seq_gaps": 0, "spec_started": 0,
-                      "spec_hits": 0, "spec_discarded": 0, "bargeins": 0, "turns": 0}
+                      "spec_hits": 0, "spec_discarded": 0, "early_started": 0, "early_hits": 0, "bargeins": 0, "turns": 0}
         self._tasks = [
             asyncio.create_task(self._turn_loop(), name="turn-loop"),
             asyncio.create_task(self._ui_loop(), name="ui-loop"),
@@ -183,27 +186,87 @@ class Session:
         return self.egress.pending_audio(r.gen) or self.egress.playback_active(r.gen)
 
     async def _turn_loop(self) -> None:
-        q = self.bus.subscribe(SpeechStart, SpeechPause, SpeechResume, SpeechEnd)
+        q = self.bus.subscribe(SpeechStart, SpeechPause, SpeechResume, SpeechEnd, Transcript)
         while True:
             ev = await q.get()
+            if self.settings.log_prompts and not isinstance(ev, Transcript):
+                log.info("turn-loop %s %s", type(ev).__name__, getattr(ev, "transcript", ""))
             try:
-                if isinstance(ev, SpeechStart):
+                if isinstance(ev, Transcript):
+                    self._maybe_early_start(ev)
+                elif isinstance(ev, SpeechStart):
+                    self._early_left = self.settings.early_start_max
+                    self._prewarm_answerer()
+                    self._keep_awake(True)
                     self.utt_start_ms = self._srv(ev.capture_ms)
                     if self.is_speaking():
                         self._interrupt(ev)
                     self.egress.send_json({"type": "vad", "state": "speech", "sample": ev.sample})
                 elif isinstance(ev, SpeechPause):
                     self.egress.send_json({"type": "vad", "state": "pause"})
-                    if self.settings.speculative and ev.transcript.strip() and self.speculative is None:
-                        self.speculative = self._start(ev.transcript.strip(), self._srv(ev.capture_ms), True)
-                        self.stats["spec_started"] += 1
+                    text = ev.transcript.strip()
+                    # start early only on something that reads as a whole request (>= 3 words, no
+                    # dangling tail): a 2-word fragment like "What shape?" is usually mid-sentence,
+                    # and a discarded start would hold the (serial) local model for the real one
+                    if self.settings.speculative and looks_complete(text):
+                        if self.speculative is not None and normalize(self.speculative.transcript) != normalize(text):
+                            self._discard_speculation()      # early start guessed a different request
+                        if self.speculative is None:
+                            self._keep_awake(False)          # the answer request goes next
+                            self.speculative = self._start(text, self._srv(ev.capture_ms), True)
+                            self.stats["spec_started"] += 1
                 elif isinstance(ev, SpeechResume):
                     self.egress.send_json({"type": "vad", "state": "resume"})
+                    self._keep_awake(True)
                     self._discard_speculation()
                 elif isinstance(ev, SpeechEnd):
+                    self._keep_awake(False)
                     self._on_end(ev)
             except Exception:   # never let one bad event kill the session
                 log.exception("turn loop error")
+
+    def _prewarm_answerer(self) -> None:
+        """User started talking: let a local answer model wake up and pre-read the prompt prefix."""
+        llm = self.engines.answer_llm
+        if self.settings.answer_prewarm and llm is not None and hasattr(llm, "prewarm"):
+            # pre-read history + the latest description as "current view": usually the description
+            # the question will be answered from, so at question time only the question is new
+            last = self.describer.last if self.describer is not None else None
+            prefix = self.memory.text_prefix(last.caption if last is not None else "")
+            t = asyncio.create_task(llm.prewarm(getattr(llm, "text_system", TEXT_SYSTEM_PROMPT),
+                                                self.memory.history(self.settings.answer_history_turns,
+                                                                    notes=False), prefix))
+            self._bg.add(t)
+            t.add_done_callback(self._bg.discard)
+
+    def _keep_awake(self, on: bool) -> None:
+        """While the user talks, ping a local answer model every 250 ms so the GPU is at full
+        clock when the question ends (measured: first token p50 146 -> 94 ms, no ~900 ms outliers).
+        Stopped as soon as an answer starts, so the real request never queues behind a ping."""
+        if self._awake is not None:
+            self._awake.cancel()
+            self._awake = None
+        llm = self.engines.answer_llm
+        if on and self.settings.answer_keep_awake and llm is not None and hasattr(llm, "ping"):
+            async def loop():
+                for _ in range(60):                  # at most ~15 s of speech
+                    await asyncio.sleep(0.25)
+                    await llm.ping()
+            self._awake = asyncio.create_task(loop())
+
+    def _maybe_early_start(self, ev: Transcript) -> None:
+        """Partial transcript during speech: start answering if it already reads as complete."""
+        if (ev.final or not self.settings.speculative or self._early_left <= 0
+                or not self.audio.sm.in_speech or not looks_complete(ev.text)):
+            return
+        if self.speculative is not None and normalize(self.speculative.transcript) == normalize(ev.text):
+            return
+        self._discard_speculation()
+        now_srv = self._srv(self.audio.capture_ms_at(self.audio.samples))
+        self.speculative = self._start(ev.text.strip(), now_srv, True)
+        self.speculative.early = True
+        self._early_left -= 1
+        self.stats["early_started"] += 1
 
     def _start(self, text: str, utt_end_srv: float, speculative: bool) -> Response:
         self.gen += 1
@@ -227,9 +290,11 @@ class Session:
             self._interrupt(None, reason="new_turn")
         spec = self.speculative
         self.speculative = None
-        if spec is not None and spec.transcript == text and not spec.cancelled:
+        if spec is not None and normalize(spec.transcript) == normalize(text) and not spec.cancelled:
             r = spec
             self.stats["spec_hits"] += 1
+            if spec.early:
+                self.stats["early_hits"] += 1
         else:
             if spec is not None:
                 spec.cancel()
@@ -319,6 +384,7 @@ class Session:
             "naive_image_tokens": sel.naive_tokens if sel else 0,
             "select_ms": round(sel.select_ms, 2) if sel else None,
             "route": r.route,
+            "early_start": r.early,
             "route_wait_ms": d("route_decided", "frames_selected"),
             "clock_offset_ms": round(self.clock_offset_ms, 1),
         }
@@ -354,6 +420,7 @@ class Session:
                                        "rtt_ms": self.rtt_ms, "egress": self.egress.stats})
 
     async def close(self) -> None:
+        self._keep_awake(False)
         for t in self._tasks:
             t.cancel()
         for r in (self.active, self.speculative):

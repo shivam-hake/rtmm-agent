@@ -34,6 +34,7 @@ from rtagent.config import Settings  # noqa: E402
 from rtagent.server import enable_hi_res_timer  # noqa: E402
 
 W, H, FPS = 1280, 720, 15
+GAP_S = 0.0
 BG, PANEL, LINE = (15, 17, 21), (23, 26, 33), (38, 43, 54)
 FG, MUT, OK, WARN, BAD, ACC = (230, 233, 239), (139, 147, 167), (34, 197, 94), (245, 158, 11), (239, 68, 68), (96, 165, 250)
 
@@ -77,7 +78,7 @@ async def session(url: str, voice) -> dict:
         async def wait_done(gen):
             await c.wait_for(lambda t, m: m.get("type") == "response_end" and m.get("gen") == gen, 30)
             await c.wait_playback_end(gen)
-            await asyncio.sleep(0.7)
+            await asyncio.sleep(0.7 + GAP_S)    # GAP_S > 0 paces turns for free-tier rate limits
 
         async def new_scene(hold=1.6):
             d.show(c.elapsed())
@@ -145,7 +146,9 @@ def compose(rec: dict, out_dir: Path) -> Path:
         dr = ImageDraw.Draw(im)
         dr.text((24, 16), "Real-time multimodal voice agent - live session recording", fill=FG, font=font(22, True))
         eng = rec["engines"]
-        dr.text((24, 46), f"VAD {eng['vad']} · ASR {eng['asr']} · VLM {eng['vlm']} · TTS {eng['tts']} · "
+        vlm = (f"VLM {eng['vlm']} (describes keyframes in background) · answers {eng['answer']}"
+               if eng.get("answer") else f"VLM {eng['vlm']}")
+        dr.text((24, 46), f"VAD {eng['vad']} · ASR {eng['asr']} · {vlm} · TTS {eng['tts']} · "
                           f"WebSocket, 20 ms PCM16 + JPEG @10 fps", fill=MUT, font=f_sm)
         # camera
         while vi + 1 < len(video) and video[vi + 1][0] <= tm:
@@ -251,7 +254,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url")
     ap.add_argument("--out", default=str(ROOT / "demo"))
+    ap.add_argument("--env", action="append", default=[],
+                    help="KEY=VALUE for the spawned server, e.g. --env RTA_VLM=groq --env RTA_ANSWER_LLM=groq")
+    ap.add_argument("--gap", type=float, default=0.0, help="extra seconds between turns (rate-limited APIs)")
     a = ap.parse_args()
+    global GAP_S
+    GAP_S = a.gap
     enable_hi_res_timer()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -260,7 +268,7 @@ def main() -> int:
     if a.url:
         rec = asyncio.run(session(a.url, voice))
     else:
-        with ServerProc({}, out / "server.log") as srv:
+        with ServerProc(dict(e.split("=", 1) for e in a.env), out / "server.log") as srv:
             rec = asyncio.run(session(srv.url, voice))
     summary = [{k: (round(v - rec["t0"]) if isinstance(v, float) and v > 1e12 else v) for k, v in m.items()}
                for m in rec["marks"]]

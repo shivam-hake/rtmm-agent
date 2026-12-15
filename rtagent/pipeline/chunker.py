@@ -23,7 +23,7 @@ def clean(text: str) -> str:
 
 
 class SpeechChunker:
-    def __init__(self, first_min_words=3, first_max_words=5, min_words=6, max_words=24):
+    def __init__(self, first_min_words=2, first_max_words=3, min_words=6, max_words=24):
         self.first_min, self.first_max = first_min_words, first_max_words
         self.min_words, self.max_words = min_words, max_words
         self.buf = ""

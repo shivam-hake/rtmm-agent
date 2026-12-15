@@ -80,6 +80,15 @@ def user_voice(models_dir: str):
     return Voice(PiperTTS(d) if d.exists() else SynthTTS())
 
 
+def _sum_counters(dicts: list[dict]) -> dict:
+    out: dict = {}
+    for d in dicts:
+        for k, v in (d or {}).items():
+            if isinstance(v, (int, float)):
+                out[k] = out.get(k, 0) + v
+    return out
+
+
 def summarize_dialogue(rows: list[dict]) -> dict:
     ok = [r for r in rows if r.get("ok")]
     by_kind: dict[str, list[bool]] = {}
@@ -99,6 +108,10 @@ def summarize_dialogue(rows: list[dict]) -> dict:
                                         "pipeline_start_rel_end_ms", "route_wait_ms", "llm_ttft_ms",
                                         "first_chunk_ms", "tts_first_ms", "image_tokens",
                                         "naive_image_tokens", "frames")},
+        # server counters summed over sessions: how many speculative starts were thrown away
+        "session_counters": _sum_counters([r["session_stats"]["session"] for r in rows if r.get("session_stats")]),
+        "describer_counters": _sum_counters([r["session_stats"]["describer"] for r in rows
+                                             if (r.get("session_stats") or {}).get("describer")]),
         # caption-ahead: share of turns answered by the fast text model, and per-route TTFAB/accuracy
         "routes": {rt: {"n": len(g), "ttfab_ms": pct([r["ttfab_ms"] for r in g if r["ttfab_ms"] is not None]),
                         "accuracy": round(float(np.mean([r["correct"] for r in g])), 4)}

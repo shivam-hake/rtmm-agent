@@ -82,7 +82,7 @@ def feed(chunker, text):
 def test_first_chunk_is_short_and_eager():
     c = SpeechChunker()
     chunks = feed(c, "I see an orange square and a purple circle on the table today.")
-    assert len(chunks[0].split()) <= 5
+    assert len(chunks[0].split()) <= 3
     assert " ".join(chunks).replace("  ", " ") .startswith("I see an orange")
 
 
@@ -372,9 +372,10 @@ def test_describer_describes_reuses_and_waits():
         d.on_keyframe(b)
         assert not await d.ensure([b], 10)          # not ready within 10 ms -> caller falls back
         assert await d.ensure([b], 1000) and b.caption_of == b.id   # described on its own
-        live = _keyframe(buf, _scene_jpeg(3), 2000)  # never queued (e.g. the live frame)
-        assert not await d.ensure([live], 1000)
-        assert d.stats["described"] == 2 and d.stats["reused"] == 1
+        live = _keyframe(buf, _scene_jpeg(3), 2000)  # never queued (e.g. the live frame) ...
+        assert await d.ensure([live], 1000)          # ... is described on demand, not sent to the VLM twice
+        assert live.caption and d.stats["on_demand"] == 1
+        assert d.stats["described"] + d.stats["reused"] == 4   # every view described once or reused
         d.close()
 
     asyncio.run(go())
@@ -404,3 +405,54 @@ def test_text_route_answers_from_descriptions():
     now_desc = scene.describe(scene.analyze(now.model_jpeg))
     assert now_desc in llm.compose(mem.build_text("What do you see right now?", sel, 3500))
     assert "descriptions" in TEXT_SYSTEM_PROMPT and "first person" in TEXT_SYSTEM_PROMPT
+
+
+def test_past_reference_and_history_cap():
+    from rtagent.llm.intent import refers_to_past
+    assert refers_to_past("What did you see before this?") and refers_to_past("What was there earlier?")
+    assert not refers_to_past("What shape is this?") and not refers_to_past("How many shapes do you see?")
+    mem = ConversationMemory(max_turns=8)
+    for i in range(5):
+        mem.add_user(f"question {i}", 1)
+        mem.add_assistant(f"answer {i}")
+    h = mem.history(max_turns=2)
+    assert [m["role"] for m in h] == ["user", "assistant", "user", "assistant"]
+    assert h[0]["content"][0]["text"].startswith("question 3")
+    # the cached prefix the answerer pre-reads is exactly the prefix of the real prompt
+    from rtagent.vision.keyframes import Selection
+    full = mem.build_text("now?", Selection(), 0.0, max_turns=2)
+    assert full[:-1] == mem.history(max_turns=2, notes=False)   # what the answerer pre-reads
+    assert "[saw" in h[0]["content"][0]["text"] and "[saw" not in full[0]["content"][0]["text"]
+
+
+def test_empty_final_transcript_falls_back_to_partial():
+    """A decoder hiccup must not silently drop a turn whose words were already heard."""
+    from concurrent.futures import ThreadPoolExecutor
+    from rtagent.audio.perception import AudioPerception
+    from rtagent.config import Settings
+    from rtagent.events import EventBus, SpeechEnd
+
+    async def go():
+        ap = AudioPerception(Settings(), lambda f: 0.0, None, EventBus(), ThreadPoolExecutor(1))
+        ap._last_partial = "What shape is"
+        ev = SpeechEnd(sample=0, capture_ms=0.0, start_capture_ms=0.0, transcript="", detect_ms=0.0, asr_ms=0.0)
+        assert ap._on_end("", None, ev).transcript == "What shape is"
+        ok = SpeechEnd(sample=0, capture_ms=0.0, start_capture_ms=0.0, transcript="Hi there", detect_ms=0.0, asr_ms=0.0)
+        assert ap._on_end("Hi there", None, ok).transcript == "Hi there"
+        ap.close()
+    asyncio.run(go())
+
+
+def test_text_prefix_matches_real_prompt():
+    """What the answerer pre-reads must be a literal prefix of the message it is later sent."""
+    from rtagent.llm.providers import OllamaVLM
+    from rtagent.vision.keyframes import Selection
+    mem = ConversationMemory()
+    buf = VisualBuffer()
+    kf = _keyframe(buf, _scene_jpeg(4), 0)
+    kf.caption = "Two objects: a red circle and a blue square."
+    real = mem.build_text("What shape is this?", Selection(frames=[kf]), 500.0)
+    text = OllamaVLM._messages(None, "sys", real)[-1]["content"]
+    assert text.startswith(ConversationMemory.text_prefix(kf.caption))
+    assert OllamaVLM._messages(None, "sys", mem.build_text("hi", Selection(), 0.0))[-1]["content"].startswith(
+        ConversationMemory.text_prefix(""))

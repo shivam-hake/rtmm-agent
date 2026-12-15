@@ -43,7 +43,7 @@ class SceneDescriber:
         self.leader: dict[int, int] = {}                 # follower id -> id actually being described
         self.busy_since = 0.0
         self.stats = {"keyframes": 0, "described": 0, "reused": 0, "dropped": 0, "failed": 0,
-                      "rate_limited": 0}
+                      "rate_limited": 0, "on_demand": 0}
         self.latency_ms: deque[float] = deque(maxlen=200)
         self._wake = asyncio.Event()
         self._task = asyncio.create_task(self._run(), name="describer")
@@ -81,15 +81,17 @@ class SceneDescriber:
         missing = [k for k in frames if not k.caption]
         if not missing:
             return True
-        futs = [self.futures.get(k.id) for k in missing]
-        if any(f is None for f in futs):       # e.g. the live frame: never queued for a description
-            return False
+        for k in missing:
+            if k.id not in self.futures:       # e.g. the live frame: describe it now (or reuse a look-alike)
+                self.stats["on_demand"] += 1
+                self.on_keyframe(k)
+        missing = [k for k in missing if not k.caption]
+        if not missing:
+            return True
+        futs = [self.futures[k.id] for k in missing]
         if max(self.expected_remaining_ms(k) for k in missing) > timeout_ms:
             return False                       # cannot make it: fall back now instead of waiting
-        try:
-            await asyncio.wait_for(asyncio.gather(*(asyncio.shield(f) for f in futs)), timeout_ms / 1000)
-        except asyncio.TimeoutError:
-            return False
+        await asyncio.wait(set(futs), timeout=timeout_ms / 1000)   # never cancels the futures
         return all(k.caption for k in missing)
 
     def typical_ms(self) -> float:

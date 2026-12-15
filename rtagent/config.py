@@ -35,10 +35,16 @@ class Settings:
     vad_threshold: float = 0.5
     vad_neg_threshold: float = 0.35
     vad_min_speech_ms: int = 96       # confirm speech after 3 x 32 ms frames
-    vad_provisional_silence_ms: int = 96    # speculative turn start (ASR + VLM + TTS begin here)
-    # ... shortened to this when the latest partial transcript already reads as a complete
-    # sentence (>= 3 words, no dangling 'and'/'the'/...); 0 disables
-    vad_provisional_fast_ms: int = 64
+    # Speculative turn start: at the first silent 32 ms VAD frame the (local, free) ASR transcribes
+    # the utterance so far; the answer starts at once unless that transcript ends on a dangling word
+    # ("the", "and", "what is"...). A resume discards it. Was 96 ms without the dangling-word check.
+    vad_provisional_silence_ms: int = 32
+    # Start the speculative answer from a *partial* transcript while the user is still talking,
+    # once it reads as a complete request. Hides the answer model's time to first token behind
+    # the end of the utterance; a different final transcript discards it. Max launches/utterance.
+    # Off by default: with partials every ~160 ms the newest one usually lacks the last word, so it
+    # matched the final transcript on 1 of 18 benchmark turns, and each miss costs an API request.
+    early_start_max: int = 0
     vad_endpoint_silence_ms: int = 256      # commit end-of-utterance
     vad_endpoint_extended_ms: int = 640     # used when the partial transcript looks unfinished
     vad_preroll_ms: int = 640
@@ -86,20 +92,30 @@ class Settings:
     # whose selected frames are already described are answered by a fast *text* model from those
     # descriptions: the VLM's time to first token leaves the critical path. Turns whose current
     # view is not described yet fall back to the VLM with images.
-    answer_llm: str = ""              # "" (off) | groq | openai | anthropic | grounded
+    answer_llm: str = ""              # "" (off) | ollama | groq | openai | anthropic | grounded
     answer_model: str = "openai/gpt-oss-120b"    # text model for answer_llm=groq/openai
     answer_reasoning_effort: str = "low"  # for reasoning models (gpt-oss); "" = provider default
     caption_reuse_novelty: float = 0.35  # a new keyframe this similar to a described one reuses it
-    caption_wait_ms: float = 300.0    # wait this long for an in-flight description before falling back
-    caption_max_tokens: int = 120
+    # A view whose description is in flight is waited for (up to this long) instead of sending the
+    # same image to the VLM again: that call would take as long and spend the rate budget twice.
+    caption_wait_ms: float = 2500.0
+    caption_max_tokens: int = 80
+    answer_history_turns: int = 3     # exchanges of history sent to the fast text model
+    answer_prewarm: bool = True       # at speech start, pre-read the prompt prefix (wakes a local GPU)
+    # ping a local answer model every 250 ms while the user speaks. Off: on AC power it made the tail
+    # worse (p90 573 vs 473 ms), the pings competing with the real request; it only helped on battery
+    answer_keep_awake: bool = False
+    ollama_temperature: float = 0.2   # factual answers from descriptions (Ollama's default 0.8 invents)
+    ollama_num_thread: int = 2        # CPU threads for Ollama (the model runs on the GPU; more threads
+                                      # only compete with ASR/TTS for the CPU); 0 = Ollama default
     answer_grounded_ttft_ms: float = 0.0  # emulated TTFT of the offline grounded text answerer
 
     grounded_ttft_ms: float = 0.0     # optional injected TTFT for the offline grounded VLM
     grounded_token_ms: float = 12.0   # inter-token delay of the offline grounded VLM
 
     # ---------------------------------------------------------------- response pipeline
-    tts_first_min_words: int = 3
-    tts_first_max_words: int = 5
+    tts_first_min_words: int = 2      # first chunk: shortest audio that still sounds natural
+    tts_first_max_words: int = 3
     tts_min_words: int = 6
     tts_max_words: int = 24
     tts_frame_ms: int = 40            # egress audio frame size
@@ -108,6 +124,7 @@ class Settings:
 
     # ---------------------------------------------------------------- telemetry
     runs_dir: str = str(ROOT / "runs")
+    log_prompts: bool = False         # log each prompt/answer and backend timing (debugging)
     log_level: str = "INFO"
 
     @classmethod

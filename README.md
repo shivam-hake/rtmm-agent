@@ -13,26 +13,33 @@ interrupt it.
   real-time client that speaks with a different TTS voice, watches a synthetic camera,
   and plays the agent's audio in real time.
 
-## Results (laptop CPU, 12 logical cores, no GPU)
+## Results (laptop, i7-10750H + GTX 1650 Ti, on AC power)
 
 | Rubric item | Target | Measured | Notes |
 |---|---|---|---|
-| TTFAB, end of speech → first audio byte at client | < 500 ms | **p50 318 ms · p95 367 ms · max 418 ms**; 40/40 turns < 500 ms | real-time client, Silero + Moonshine + grounded VLM + Piper |
+| TTFAB, end of speech → first audio byte at client (offline stack) | < 500 ms | **p50 298 ms · p95 323 ms · max 329 ms**; 40/40 turns < 500 ms | real-time client, Silero + Moonshine + grounded VLM stand-in + Piper; CPU only |
+| **TTFAB with real models**: Claude Haiku 5.5 describes the camera in the background, local `qwen2.5:1.5b` answers on the GPU | < 500 ms | **p50 315 ms**; questions about the current view: **p50 308 ms, 31/35 < 500 ms** (server side p50 274 ms, p90 399 ms); **97.5 %** correct | a question asked while the scene is changing waits for the new description (0.8–1.2 s). See *Real models under 500 ms* below |
 | … with a hosted VLM's time to first token = 150 ms | < 500 ms | p50 416 ms · max 461 ms; 20/20 < 500 ms | `RTA_GROUNDED_TTFT_MS=150` |
 | … with time to first token = 300 ms | < 500 ms | p50 557 ms; 3/20 < 500 ms | the budget leaves ≈ 200 ms for the VLM |
 | … with a real hosted VLM (Groq free tier, `qwen/qwen3.8-27b`) | < 500 ms | p50 952 ms · max 1 682 ms; 10/10 answered, **90 %** correct | measured; Groq's 540–1 380 ms time to first token dominates |
-| … same, **caption-ahead** (Groq `qwen3.8-27b` describes keyframes in the background, `allam-2-7b` answers from the descriptions) | < 500 ms | p50 **595 ms** · max 746 ms (vision-only on the same day and code: p50 789 ms · max 1 472 ms); 0/20 < 500 ms; 75 % correct | measured; the remaining gap is the hosted text model's ~290 ms time to first token. 17/20 turns took the fast route |
+| … Groq-only caption-ahead (`qwen3.8-27b` describes, `allam-2-7b` answers), free tier | < 500 ms | p50 **595 ms** · max 746 ms (vision-only on the same day and code: p50 789 ms · max 1 472 ms); 0/20 < 500 ms; 75 % correct | measured; the remaining gap is the hosted text model's ~290 ms time to first token. 17/20 turns took the fast route |
 | … with a real local VLM (Ollama `moondream`, GTX 1650 Ti 4 GB) | < 500 ms | p50 4.1 s, max 7.2 s; 0/5 < 500 ms, 5/10 turns over the 10 s wait | measured; the GPU's 3.6–6.9 s time to first token dominates |
-| Barge-in: user speech onset → cancel at client | < 150 ms | **p50 95 ms · p95 123 ms · max 124 ms**; 20/20 < 150 ms | 0 stale audio frames after cancel; follow-up answered 20/20 |
+| Barge-in: user speech onset → cancel at client | < 150 ms | **p50 89 ms · p95 106 ms · max 111 ms**; 20/20 < 150 ms | 0 stale audio frames after cancel; follow-up answered 20/20 |
 | False barge-ins (loud clicks / noise / hum, ± agent echo) | 0 | **0 / 12** | residual-echo gate; it was 6/12 before the gate was added |
-| Visual-verbal accuracy | – | **100 %** (40/40), incl. "what was before?", scene change mid-question and conversation memory | ASR word error rate 2.2 % on this run |
+| Visual-verbal accuracy | – | **100 %** (40/40) offline; **97.5 %** (39/40) with the real models; incl. "what was before?", scene change mid-question and conversation memory | ASR word error rate 0 % offline on this run |
 | Visual buffer | – | keeps **6.8 %** of frames, **98.8 %** scene-change recall, **777** image tokens/turn vs 22 891 for all frames; "what was before?" 100 % vs 70 % for uniform 1 fps | |
 | VAD | – | Silero frame F1 0.92–0.94 from clean to 5 dB SNR pink noise; 0 premature end-of-turns | energy VAD collapses below 10 dB SNR |
 
-Speculation (starting the response at the 96 ms provisional pause) saves ~80 ms at p50 even when the
-VLM's time to first token is zero (p50 386 ms without it, ~310 ms with it). Full tables and charts:
-[docs/RESULTS.md](docs/RESULTS.md). Demo video: [demo/demo.mp4](demo/demo.mp4) (a scripted live
-session recorded through the real server, with the actual user and agent audio).
+Speculation saves ~80 ms at p50 even when the model's time to first token is zero: the response
+starts at the first silent 32 ms frame if the transcript so far reads as a complete request. All
+numbers are measured on AC power; on battery this laptop throttles and the same code measured up to
+2× slower. Full tables and charts: [docs/RESULTS.md](docs/RESULTS.md).
+
+Demo videos (scripted live sessions recorded through the real server, with the actual user and
+agent audio): [demo/demo.mp4](demo/demo.mp4) uses the offline stack; [demo/demo_real_models.mp4](demo/demo_real_models.mp4)
+uses Claude Haiku + local `qwen2.5:1.5b`. In the second one, two of seven answers are wrong (a
+"what was before?" that picked a frame from mid-transition, and a misquoted earlier question), and
+one barge-in took 151 ms; it is kept as recorded.
 
 ![TTFAB per turn](docs/img/ttfab_local.png)
 
@@ -94,25 +101,43 @@ whatever its resolution, so expect about three camera questions per minute. Use
 costs tokens). When the limit is hit, the agent retries waits ≤ 2.5 s and otherwise says how long to wait. `RTA_VLM=openai` with
 `RTA_OPENAI_BASE_URL` / `RTA_OPENAI_MODEL` targets any other compatible service.
 
-### Caption-ahead: take the VLM's image latency off the reply path
+### Real models under 500 ms: caption-ahead + a local answer model
 
-A hosted VLM spends most of its time to first token reading the image (Groq `qwen3.8-27b`: ~140 ms
-on text, 500–1 400 ms with an image). With `RTA_ANSWER_LLM` set, every new keyframe is described by
-the VLM **in the background** as soon as it is committed, and a turn whose frames are already
-described is answered by a fast **text** model from those descriptions. A view that is not
-described yet (the scene changed while you were asking) falls back to the VLM with images. Put
-the key in a `.env` file in the project folder (git-ignored) rather than in your shell history:
+A vision model spends most of its time to first token reading the image (Groq `qwen3.8-27b`:
+~140 ms on text, 500–1 400 ms with an image; Claude Haiku 5.5 / Opus 5.5: 500–690 ms from this
+machine). So the image work is moved off the reply path:
+
+1. **Describe ahead.** Every new keyframe is described by a VLM **in the background**, as soon as
+   the visual buffer commits it. Its speed does not matter here, so a cheap model is enough.
+2. **Answer from the descriptions** with a small **local** text model on the GPU: no network, no
+   rate limit, no per-turn cost. A view that is not described yet waits for its description;
+   the VLM with images is the fallback if describing fails.
+3. **Pre-read.** When the user starts talking, the local model reads the conversation plus the
+   latest description, so at the end of the question only the question itself is new (Ollama
+   keeps the prefix cached). Measured: the model's first token 181 → **85 ms** (median).
+
+The recommended setup (Claude Haiku 5.5 describes, under $0.0001 per image; `qwen2.5:1.5b` answers):
 
 ```
-GROQ_API_KEY=<key from console.groq.com>
-RTA_VLM=groq
-RTA_ANSWER_LLM=groq
-RTA_ANSWER_MODEL=allam-2-7b
+ollama pull qwen2.5:1.5b
 ```
 
-Measured on Groq's free tier: TTFAB p50 789 → **595 ms** and max 1 472 → **746 ms**. That is not yet
-under 500 ms, because the text model's own time to first token was ~290 ms. Background
-descriptions use the VLM's token budget, so on the free tier a fallback turn can be rate-limited.
+`.env` in the project folder (git-ignored; keys never go in the shell history or git):
+
+```
+ANTHROPIC_API_KEY=<key from platform.claude.com/keys/api-keys>
+RTA_VLM=anthropic
+RTA_ANTHROPIC_MODEL=claude-haiku-5-5
+RTA_ANSWER_LLM=ollama
+RTA_ANSWER_MODEL=qwen2.5:1.5b
+```
+
+Measured on a GTX 1650 Ti laptop **on AC power** (profile `hybrid-haiku-describe-qwen1.5b-answer`,
+40 turns): TTFAB **p50 315 ms**; for questions about a view that is on camera, **p50 308 ms,
+31/35 under 500 ms** (server side p50 274 ms, p90 399 ms); **97.5 %** correct. A question asked while
+the scene changes waits for the new view's description (0.8–1.2 s). On battery power the
+same laptop throttles CPU and GPU and the median rose to ~730 ms. `RTA_ANSWER_LLM=groq` (free
+tier) also works, but its text models took ~300 ms to the first token from here (p50 595 ms end to end).
 
 ### Use a local open-weights VLM
 

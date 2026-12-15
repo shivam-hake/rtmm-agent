@@ -33,10 +33,12 @@ SYSTEM_PROMPT = (
 
 # Caption-ahead: the VLM describes each new keyframe in the background ...
 CAPTION_PROMPT = (
-    "You describe live camera frames for a voice assistant that cannot see them. Write two or "
-    "three short factual sentences listing everything visible: each object with its colour, "
-    "shape, size and position (left, centre, right, top, bottom), how many of each, any readable "
-    "text, and any person, what they wear, hold or do. No preamble, no speculation."
+    "You describe live camera frames for a voice assistant that cannot see them. First count the "
+    "distinct objects carefully and start with that number, e.g. 'Three objects: ...'. Then list "
+    "every one of them with its colour, shape, size and position (left, centre, right, top, "
+    "bottom); then any readable text, and any person, what they wear, hold or do. Do not merge or "
+    "skip objects. At most 35 words: no sizes in pixels, no mention of things that are absent, "
+    "no preamble, no speculation."
 )
 CAPTION_REQUEST = "Describe this camera frame."
 
@@ -48,9 +50,22 @@ TEXT_SYSTEM_PROMPT = SYSTEM_PROMPT.replace(
     "You receive the camera as descriptions written moments ago by a vision model, oldest first, "
     "each labelled with how long before the end of the user's utterance it was captured; the last "
     "one is what the camera sees now. Treat them as your own sight: answer in the first person "
-    "('I see ...'), never mention descriptions, and if they do not contain the answer say you "
-    "cannot see it clearly.")
+    "('I see ...'), never say 'described', 'description' or 'camera frame', and if they do not "
+    "contain the answer say you cannot see it clearly. If the user asks what they asked or said "
+    "earlier, repeat their previous question from the conversation. If 'this' or 'it' could mean "
+    "several visible objects, name each of them. Example: the current view shows 'Two objects: a red "
+    "circle on the left and a blue square on the right' and the user asks 'What shape is this?'; you "
+    "answer 'I see two shapes: a red circle and a blue square.'")
 assert TEXT_SYSTEM_PROMPT != SYSTEM_PROMPT
+# Compact variant for small local answer models: every prompt token costs prefill time on a
+# laptop GPU (~0.3-0.7 ms each), and a 1.5B model follows short rules better than long ones.
+TEXT_SYSTEM_PROMPT_SMALL = (
+    "You are a voice assistant. You see the user's camera only through the camera notes below each "
+    "question; the 'current view' note is what you see now. Reply in one or two short spoken "
+    "sentences in the first person ('I see ...'). No lists, markdown or emoji. Never mention notes or "
+    "descriptions. If several objects could be meant, name each of them. If asked what the user "
+    "asked before, repeat their previous question."
+)
 # how memory.build_text renders one described frame: "Camera (current view): <description>"
 CAPTION_LINE = re.compile(r"^Camera \(([^)]*)\): (.*)$", re.S)
 
@@ -86,7 +101,8 @@ class AnthropicVLM:
         )
         if self.s.anthropic_fast:
             kw["speed"] = "fast"
-        if self.s.anthropic_fallbacks:
+        if self.s.anthropic_fallbacks and not self.model.startswith("claude-haiku"):
+            # server-side refusal fallbacks exist for Opus/Sonnet/Fable-class models, not Haiku
             kw["betas"] = ["server-side-fallback-2026-07-01"]
             kw["fallbacks"] = "default"
         async with self.client.beta.messages.stream(**kw) as stream:
@@ -99,21 +115,54 @@ class OllamaVLM:
 
     name = "ollama"
 
-    def __init__(self, s):
+    def __init__(self, s, model: str | None = None):
         import httpx
 
         self.s = s
+        self.model = model or s.ollama_model
         self.http = httpx.AsyncClient(base_url=s.ollama_host, timeout=60)
+
+    warm_system: str | None = None   # system prompt to pre-read at startup (answerer role)
 
     async def warmup(self) -> None:
         try:   # loads the model into memory
-            await self.http.post("/api/generate", json={"model": self.s.ollama_model,
-                                                         "prompt": "", "keep_alive": "30m"})
+            await self.http.post("/api/generate", json={"model": self.model, "prompt": "",
+                                                         "keep_alive": "30m", "options": self._options(1)})
+            if self.warm_system:   # pre-read the long system prompt: Ollama reuses it as a cached prefix
+                await self.http.post("/api/chat", json={
+                    "model": self.model, "stream": False, "keep_alive": "30m", "options": self._options(1),
+                    "messages": [{"role": "system", "content": self.warm_system},
+                                 {"role": "user", "content": "Hello."}]})
         except Exception as e:  # pragma: no cover
             log.warning("ollama warmup failed: %s", e)
 
-    async def stream(self, system: str, messages: list[dict], *, max_tokens: int | None = None,
-                     speak_errors: bool = True) -> AsyncIterator[str]:
+    async def ping(self) -> None:
+        """Tiny request that keeps a laptop GPU at full clock while the user is talking."""
+        try:
+            await self.http.post("/api/generate", json={"model": self.model, "prompt": "hi", "stream": False,
+                                                         "keep_alive": "30m", "options": self._options(1)})
+        except Exception as e:  # pragma: no cover
+            log.debug("ollama ping failed: %s", e)
+
+    async def prewarm(self, system: str, history: list[dict], user_prefix: str = ".") -> None:
+        """Read the prompt prefix ahead of time (called when the user starts speaking).
+
+        A laptop GPU clocks down between turns, doubling prompt-reading time; this request
+        wakes it, and Ollama keeps the prefix cached so only the new question is read later."""
+        try:
+            await self.http.post("/api/chat", json={
+                "model": self.model, "stream": False, "keep_alive": "30m", "options": self._options(1),
+                "messages": self._messages(system, history + [{"role": "user", "content": user_prefix}])})
+        except Exception as e:  # pragma: no cover
+            log.debug("ollama prewarm failed: %s", e)
+
+    def _options(self, num_predict: int) -> dict:
+        o = {"num_predict": num_predict, "temperature": self.s.ollama_temperature}
+        if self.s.ollama_num_thread:
+            o["num_thread"] = self.s.ollama_num_thread
+        return o
+
+    def _messages(self, system: str, messages: list[dict]) -> list[dict]:
         msgs = [{"role": "system", "content": system}]
         for m in messages:
             text, images = [], []
@@ -126,8 +175,13 @@ class OllamaVLM:
             if images:
                 d["images"] = images
             msgs.append(d)
-        body = {"model": self.s.ollama_model, "messages": msgs, "stream": True,
-                "keep_alive": "30m", "options": {"num_predict": max_tokens or self.s.llm_max_tokens}}
+        return msgs
+
+    async def stream(self, system: str, messages: list[dict], *, max_tokens: int | None = None,
+                     speak_errors: bool = True) -> AsyncIterator[str]:
+        msgs = self._messages(system, messages)
+        body = {"model": self.model, "messages": msgs, "stream": True,
+                "keep_alive": "30m", "options": self._options(max_tokens or self.s.llm_max_tokens)}
         async with self.http.stream("POST", "/api/chat", json=body) as r:
             async for line in r.aiter_lines():
                 if line:
@@ -135,6 +189,11 @@ class OllamaVLM:
                     if t := chunk.get("message", {}).get("content"):
                         yield t
                     if chunk.get("done"):
+                        if self.s.log_prompts:   # where the time went inside Ollama
+                            log.info("ollama %s: prompt %s tok in %.0f ms (load %.0f ms), %s tok out",
+                                     self.model, chunk.get("prompt_eval_count"),
+                                     chunk.get("prompt_eval_duration", 0) / 1e6,
+                                     chunk.get("load_duration", 0) / 1e6, chunk.get("eval_count"))
                         break
 
 
@@ -166,8 +225,10 @@ class OpenAICompatVLM:
             raise RuntimeError("set GROQ_API_KEY (free at console.groq.com) or OPENAI_API_KEY "
                                f"for {s.openai_base_url}")
         self.name = "groq" if groq else "openai-compat"
+        # keep the TLS connection open across conversational pauses (httpx default: 5 s idle)
         self.http = httpx.AsyncClient(base_url=s.openai_base_url.rstrip("/"), timeout=60,
-                                      headers={"Authorization": f"Bearer {key}"})
+                                      headers={"Authorization": f"Bearer {key}"},
+                                      limits=httpx.Limits(keepalive_expiry=120))
 
     async def warmup(self) -> None:
         try:   # opens the TLS connection so the first turn does not pay for the handshake
@@ -379,6 +440,13 @@ def load_answer_llm(s):
     if kind == "anthropic":
         m = AnthropicVLM(s, model=s.answer_model if s.answer_model.startswith("claude") else None)
         m.name = f"anthropic:{m.model}"
+        return m
+    if kind == "ollama":                         # small local text model: no network, no rate limit
+        m = OllamaVLM(s, model=s.answer_model)
+        m.name = f"ollama:{s.answer_model}"
+        # TEXT_SYSTEM_PROMPT_SMALL was tried: fewer tokens, but the 1.5B model then narrated
+        # ("The user asked ...") instead of answering, so the full prompt is kept
+        m.text_system = m.warm_system = TEXT_SYSTEM_PROMPT
         return m
     if kind == "grounded":
         m = GroundedVLM(s, ttft_ms=s.answer_grounded_ttft_ms)

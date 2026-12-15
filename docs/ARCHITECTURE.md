@@ -146,6 +146,13 @@ selected frame has a description. It waits up to `RTA_CAPTION_WAIT_MS` for one i
 describer predicts that it cannot finish in time. Otherwise the turn falls back to the VLM with
 images, so a missing description costs latency, never a stale answer.
 
+With a **local** answer model (`RTA_ANSWER_LLM=ollama`), two more steps remove the GPU's own delays:
+when the user starts talking the session sends the model the stable part of the next prompt
+(history + the latest description as "current view"), which wakes a clocked-down laptop GPU and
+leaves the prefix in Ollama's cache, so at the end of the question only the question is new
+(first token p50 181 → 85 ms). The text model gets only the current view unless the question
+refers to the past, history without frame annotations, and at most three exchanges.
+
 ## Backends (pluggable)
 
 | Role | Default (offline, CPU) | Alternatives |

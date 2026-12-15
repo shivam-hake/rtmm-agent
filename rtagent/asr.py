@@ -15,6 +15,8 @@ it arrives, so at end-of-speech only the last ~100 ms remain to be decoded.
 """
 from __future__ import annotations
 
+import re
+
 import logging
 from pathlib import Path
 
@@ -32,6 +34,16 @@ def looks_incomplete(text: str) -> bool:
     """Cheap semantic-endpointing signal: utterance ends on a function word / filler."""
     words = text.lower().strip().rstrip(".?!,").split()
     return bool(words) and words[-1] in _INCOMPLETE_TAIL
+
+
+def looks_complete(text: str) -> bool:
+    """A partial transcript that already reads as a whole request (>= 3 words, no dangling tail)."""
+    return len(text.split()) >= 3 and not looks_incomplete(text)
+
+
+def normalize(text: str) -> str:
+    """Compare transcripts ignoring case and punctuation ("What is it?" == "what is it")."""
+    return " ".join(re.sub(r"[^a-z0-9' ]+", " ", text.lower()).split())
 
 
 class ASRStream:
@@ -62,13 +74,23 @@ class SegmentStream(ASRStream):
         self.n += len(pcm)
 
     def _run(self) -> str:
-        return self.e.transcribe(np.concatenate(self.chunks)) if self.chunks else ""
+        chunks = list(self.chunks)       # snapshot: partials run on their own thread
+        if not chunks:
+            return ""
+        x = np.concatenate(chunks)
+        for attempt in range(2):          # a rare decoder error must not drop the user's turn
+            try:
+                return self.e.transcribe(x)
+            except Exception:
+                log.exception("moonshine decode failed (attempt %d, %.2f s of audio)", attempt + 1, len(x) / self.e.sr)
+        return ""
 
     def partial(self) -> str:
         if self.cache is not None:      # a pause transcript is newer than any throttled partial
             return self.cache
-        if self.n - self._partial_at >= self.PARTIAL_EVERY_S * self.e.sr:
-            self._partial_at = self.n
+        n = self.n
+        if n - self._partial_at >= self.PARTIAL_EVERY_S * self.e.sr:
+            self._partial_at = n
             self._partial = self._run()
         return self._partial
 
